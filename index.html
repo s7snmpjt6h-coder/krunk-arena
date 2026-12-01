@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>KRUNK-ARENA 2.0 • Custom iPad Layout & Aim Controls</title>
+  <title>KRUNK-ARENA 2.0 • Häuser, Hallen, Zielfernrohr & iPad-Swipe</title>
   <style>
     * {
       box-sizing: border-box;
@@ -84,15 +84,54 @@
       opacity: 0; transition: opacity 0.18s ease;
     }
 
+    /* --- ECHTES ZIELFERNROHR (SCOPE) --- */
     #scopeOverlay {
-      position: fixed; inset: 0; pointer-events: none; display: none;
-      background: radial-gradient(circle, transparent 26%, rgba(0, 0, 0, 0.97) 28%);
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: none;
+      z-index: 10;
+      background: radial-gradient(
+        circle at center,
+        transparent 0%,
+        transparent 27%,
+        rgba(4, 7, 13, 0.92) 28.5%,
+        #020408 32%
+      );
     }
-    #scopeOverlay::before, #scopeOverlay::after {
-      content: ""; position: absolute; background: rgba(255, 255, 255, 0.4);
+    .scope-ring {
+      position: absolute;
+      left: 50%; top: 50%;
+      width: min(56vh, 56vw);
+      height: min(56vh, 56vw);
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      border: 3px solid rgba(15, 23, 42, 0.95);
+      box-shadow: 0 0 0 2px rgba(148, 163, 184, 0.28), inset 0 0 36px rgba(0, 0, 0, 0.65);
     }
-    #scopeOverlay::before { left: 50%; top: 0; width: 1px; height: 100%; }
-    #scopeOverlay::after { top: 50%; left: 0; height: 1px; width: 100%; }
+    .scope-line-h {
+      position: absolute; left: 50%; top: 50%;
+      width: min(56vh, 56vw); height: 1.5px;
+      transform: translate(-50%, -50%);
+      background: rgba(248, 250, 252, 0.45);
+    }
+    .scope-line-v {
+      position: absolute; left: 50%; top: 50%;
+      width: 1.5px; height: min(56vh, 56vw);
+      transform: translate(-50%, -50%);
+      background: rgba(248, 250, 252, 0.45);
+    }
+    .scope-mil {
+      position: absolute; left: 50%; top: 50%;
+      width: 10px; height: 2px;
+      background: rgba(248, 250, 252, 0.55);
+    }
+    .scope-dot {
+      position: absolute; left: 50%; top: 50%;
+      width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px;
+      border-radius: 50%; background: #ef4444;
+      box-shadow: 0 0 8px #ef4444;
+    }
 
     #killFeed {
       position: absolute; top: 126px; right: 12px;
@@ -115,7 +154,7 @@
     .ammo-num { font-size: 24px; font-weight: 900; text-align: right; line-height: 1; }
     .speed-badge { font-size: 11px; font-weight: 800; color: #38bdf8; margin-top: 4px; }
 
-    /* --- IPAD DUAL-STICKS & FREI VERSCHIEBBARE BUTTONS --- */
+    /* --- IPAD SWIPE-ZONE + LINKER STICK + FREI VERSCHIEBBARE TASTEN --- */
     #touchControls {
       position: fixed;
       inset: 0;
@@ -123,152 +162,94 @@
       display: none;
       z-index: 12;
     }
+    #swipeLookLayer {
+      position: fixed;
+      inset: 0;
+      pointer-events: auto;
+      touch-action: none;
+      z-index: 11;
+    }
 
     .draggable-ctrl {
       position: fixed;
       pointer-events: auto;
       touch-action: none;
+      z-index: 14;
     }
     .edit-mode-active .draggable-ctrl {
       outline: 2px dashed #facc15;
       box-shadow: 0 0 0 4px rgba(250, 204, 21, 0.25);
     }
 
-    .dual-stick {
-      width: 146px;
-      height: 146px;
+    #moveStick {
+      width: 144px;
+      height: 144px;
       border-radius: 50%;
       background: radial-gradient(circle, rgba(15, 23, 42, 0.25) 35%, rgba(15, 23, 42, 0.68) 100%);
-      border: 3px solid rgba(255, 255, 255, 0.34);
+      border: 3px solid rgba(56, 189, 248, 0.65);
       box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.55), 0 10px 24px rgba(0, 0, 0, 0.45);
     }
-    #moveStick { border-color: rgba(56, 189, 248, 0.65); }
-    #lookStick { border-color: rgba(167, 139, 250, 0.72); }
-
     .stick-ring-guide {
-      position: absolute;
-      inset: 22px;
-      border-radius: 50%;
-      border: 1px dashed rgba(255, 255, 255, 0.22);
-      pointer-events: none;
+      position: absolute; inset: 22px; border-radius: 50%;
+      border: 1px dashed rgba(255, 255, 255, 0.22); pointer-events: none;
     }
     .stick-tag {
-      position: absolute;
-      bottom: -20px;
-      left: 50%;
-      transform: translateX(-50%);
-      font-size: 10px;
-      font-weight: 800;
-      letter-spacing: 0.05em;
-      text-transform: uppercase;
-      color: #e2e8f0;
-      background: rgba(15, 23, 42, 0.75);
-      padding: 2px 7px;
-      border-radius: 999px;
-      white-space: nowrap;
-      pointer-events: none;
+      position: absolute; bottom: -20px; left: 50%; transform: translateX(-50%);
+      font-size: 10px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase;
+      color: #e2e8f0; background: rgba(15, 23, 42, 0.78); padding: 2px 7px;
+      border-radius: 999px; white-space: nowrap; pointer-events: none;
     }
-    .stick-knob {
-      position: absolute;
-      left: 50%;
-      top: 50%;
-      width: 56px;
-      height: 56px;
-      margin: -28px 0 0 -28px;
-      border-radius: 50%;
-      border: 3px solid #ffffff;
-      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.55);
-      pointer-events: none;
+    #moveKnob {
+      position: absolute; left: 50%; top: 50%; width: 56px; height: 56px;
+      margin: -28px 0 0 -28px; border-radius: 50%; border: 3px solid #ffffff;
+      background: radial-gradient(circle at 35% 35%, #7dd3fc, #0284c7);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.55); pointer-events: none;
     }
-    #moveKnob { background: radial-gradient(circle at 35% 35%, #7dd3fc, #0284c7); }
-    #lookKnob { background: radial-gradient(circle at 35% 35%, #c4b5fd, #7c3aed); }
 
     .t-btn {
-      width: 76px;
-      height: 56px;
-      border-radius: 14px;
+      width: 78px; height: 56px; border-radius: 14px;
       border: 2px solid rgba(255, 255, 255, 0.26);
-      background: rgba(15, 23, 42, 0.78);
-      color: #f8fafc;
-      font-size: 12px;
-      font-weight: 900;
-      letter-spacing: 0.03em;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      touch-action: none;
+      background: rgba(15, 23, 42, 0.78); color: #f8fafc;
+      font-size: 12px; font-weight: 900; letter-spacing: 0.03em;
+      display: flex; align-items: center; justify-content: center; touch-action: none;
     }
-    .t-btn.active {
-      background: rgba(250, 204, 21, 0.92);
-      color: #090d16;
-      border-color: #facc15;
-    }
+    .t-btn.active { background: rgba(250, 204, 21, 0.92); color: #090d16; border-color: #facc15; }
     #tFireBtn {
-      width: 96px;
-      height: 76px;
-      font-size: 15px;
-      border-radius: 18px;
-      background: rgba(239, 68, 68, 0.86);
-      border-color: #fca5a5;
+      width: 104px; height: 84px; font-size: 16px; border-radius: 20px;
+      background: rgba(239, 68, 68, 0.88); border-color: #fca5a5;
     }
     #tFireBtn.active { background: #dc2626; color: #fff; }
 
     .touch-top-bar {
-      position: absolute;
-      top: 122px;
-      left: 12px;
-      display: flex;
-      gap: 7px;
-      flex-wrap: wrap;
-      pointer-events: auto;
+      position: fixed; top: 122px; left: 12px;
+      display: flex; gap: 7px; flex-wrap: wrap; pointer-events: auto; z-index: 15;
     }
     .t-mini {
-      padding: 8px 11px;
-      border-radius: 10px;
+      padding: 8px 11px; border-radius: 10px;
       border: 1px solid rgba(255,255,255,0.24);
-      background: rgba(15, 23, 42, 0.78);
-      color: #f8fafc;
-      font-size: 12px;
-      font-weight: 800;
+      background: rgba(15, 23, 42, 0.78); color: #f8fafc;
+      font-size: 12px; font-weight: 800; pointer-events: auto;
     }
     .t-mini.active { background: #facc15; color: #090d16; }
 
     #layoutEditBanner {
-      position: fixed;
-      top: 172px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: rgba(250, 204, 21, 0.95);
-      color: #090d16;
-      padding: 10px 18px;
-      border-radius: 12px;
-      font-size: 13px;
-      font-weight: 900;
-      display: none;
-      z-index: 26;
-      pointer-events: auto;
-      gap: 10px;
-      align-items: center;
+      position: fixed; top: 172px; left: 50%; transform: translateX(-50%);
+      background: rgba(250, 204, 21, 0.95); color: #090d16;
+      padding: 10px 18px; border-radius: 12px; font-size: 13px; font-weight: 900;
+      display: none; z-index: 26; pointer-events: auto; gap: 10px; align-items: center;
       box-shadow: 0 10px 30px rgba(0,0,0,0.5);
     }
     #layoutEditBanner button {
-      background: #090d16;
-      color: #facc15;
-      border: none;
-      padding: 6px 12px;
-      border-radius: 8px;
-      font-weight: 800;
-      font-size: 12px;
-      cursor: pointer;
+      background: #090d16; color: #facc15; border: none;
+      padding: 6px 12px; border-radius: 8px; font-weight: 800; font-size: 12px; cursor: pointer;
     }
 
     /* Scoreboard */
     #scoreboard {
       position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
-      width: min(640px, 92vw);
-      background: rgba(11, 17, 30, 0.95);
-      border: 2px solid rgba(250, 204, 21, 0.45);
-      border-radius: 16px; padding: 20px; display: none; z-index: 25;
+      width: min(640px, 92vw); background: rgba(11, 17, 30, 0.95);
+      border: 2px solid rgba(250, 204, 21, 0.45); border-radius: 16px;
+      padding: 20px; display: none; z-index: 25;
     }
     table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
     th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.08); }
@@ -282,10 +263,8 @@
       z-index: 30; padding: 14px; overflow-y: auto;
     }
     .menu-card {
-      background: #141e30;
-      border: 2px solid rgba(250, 204, 21, 0.42);
-      border-radius: 18px;
-      max-width: 880px; width: 100%; padding: 22px;
+      background: #141e30; border: 2px solid rgba(250, 204, 21, 0.42);
+      border-radius: 18px; max-width: 880px; width: 100%; padding: 22px;
       box-shadow: 0 25px 70px rgba(0, 0, 0, 0.75);
     }
     h1 { font-size: 30px; font-weight: 900; color: #facc15; text-transform: uppercase; letter-spacing: 0.03em; }
@@ -294,8 +273,7 @@
       margin: 14px 0;
     }
     .field-box {
-      background: rgba(9, 14, 24, 0.8);
-      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(9, 14, 24, 0.8); border: 1px solid rgba(255, 255, 255, 0.14);
       border-radius: 12px; padding: 11px;
     }
     input[type="text"] {
@@ -306,8 +284,8 @@
     .toggle-group { display: flex; gap: 5px; margin-top: 6px; flex-wrap: wrap; }
     .toggle-btn {
       flex: 1; min-width: 72px; padding: 8px 6px; border-radius: 8px;
-      border: 1px solid rgba(255,255,255,0.18);
-      background: #090d16; color: #cbd5e1; font-weight: 800; font-size: 11px; cursor: pointer;
+      border: 1px solid rgba(255,255,255,0.18); background: #090d16; color: #cbd5e1;
+      font-weight: 800; font-size: 11px; cursor: pointer;
     }
     .toggle-btn.active { background: #facc15; color: #090d16; border-color: #facc15; }
 
@@ -316,8 +294,7 @@
       gap: 10px; margin: 12px 0 16px;
     }
     .class-card {
-      background: rgba(9, 14, 24, 0.8);
-      border: 2px solid rgba(255, 255, 255, 0.12);
+      background: rgba(9, 14, 24, 0.8); border: 2px solid rgba(255, 255, 255, 0.12);
       border-radius: 12px; padding: 11px; cursor: pointer;
     }
     .class-card.selected { border-color: #facc15; background: rgba(250, 204, 21, 0.12); }
@@ -335,7 +312,19 @@
 </head>
 <body>
   <canvas id="game"></canvas>
-  <div id="scopeOverlay"></div>
+
+  <!-- ECHTES ZIELFERNROHR -->
+  <div id="scopeOverlay">
+    <div class="scope-ring"></div>
+    <div class="scope-line-h"></div>
+    <div class="scope-line-v"></div>
+    <div class="scope-mil" style="margin-left:-34px;"></div>
+    <div class="scope-mil" style="margin-left:24px;"></div>
+    <div class="scope-mil" style="margin-left:-18px;"></div>
+    <div class="scope-mil" style="margin-left:8px;"></div>
+    <div class="scope-dot"></div>
+  </div>
+
   <div id="damageFlash"></div>
 
   <!-- HUD -->
@@ -355,7 +344,7 @@
         <div class="box" style="text-align:right;">
           <div class="sub-label" id="classHudName">Triggerman</div>
           <div id="desktopHint" style="font-size:12px; color:#cbd5e1; margin-top:4px;">
-            <span class="key">F</span> Zielen &nbsp;|&nbsp; <span class="key">TAB</span> Board &nbsp;|&nbsp; <span class="key">M</span> Menü
+            <span class="key">F</span> Zielfernrohr &nbsp;|&nbsp; <span class="key">TAB</span> Board &nbsp;|&nbsp; <span class="key">M</span> Menü
           </div>
         </div>
         <canvas id="minimap" width="100" height="100"></canvas>
@@ -381,8 +370,10 @@
     </div>
   </div>
 
-  <!-- IPAD DUAL-STICKS & FREI VERSCHIEBBARE BUTTONS -->
+  <!-- IPAD SWIPE-UMSCHAUEN + LINKER STICK + VERSCHIEBBARE TASTEN -->
   <div id="touchControls">
+    <div id="swipeLookLayer"></div>
+
     <div class="touch-top-bar">
       <button class="t-mini active" data-class="0">1: AR</button>
       <button class="t-mini" data-class="1">2: Sniper</button>
@@ -393,21 +384,12 @@
       <button class="t-mini" id="tMenuBtn">Menü</button>
     </div>
 
-    <!-- Links: Bewegungs-Stick -->
-    <div id="moveStick" class="draggable-ctrl dual-stick">
+    <div id="moveStick" class="draggable-ctrl">
       <div class="stick-ring-guide"></div>
-      <div id="moveKnob" class="stick-knob"></div>
+      <div id="moveKnob"></div>
       <div class="stick-tag">Bewegen</div>
     </div>
 
-    <!-- Rechts: Reiner Kopf-/Zielen-Stick -->
-    <div id="lookStick" class="draggable-ctrl dual-stick">
-      <div class="stick-ring-guide"></div>
-      <div id="lookKnob" class="stick-knob"></div>
-      <div class="stick-tag">Kopf / Aim</div>
-    </div>
-
-    <!-- Eigene verschiebbare Knöpfe -->
     <button id="tFireBtn" class="draggable-ctrl t-btn">FEUER</button>
     <button id="tAdsBtn" class="draggable-ctrl t-btn">ZIELEN</button>
     <button id="tJumpBtn" class="draggable-ctrl t-btn">SPRINGEN</button>
@@ -416,7 +398,7 @@
   </div>
 
   <div id="layoutEditBanner">
-    <span>Layout-Bearbeitung aktiv: Tasten & Sticks verschieben</span>
+    <span>Layout-Bearbeitung: Tasten & Stick verschieben</span>
     <button id="resetLayoutBtn">Standard</button>
     <button id="doneLayoutBtn">Fertig</button>
   </div>
@@ -440,7 +422,7 @@
     <div class="menu-card">
       <h1>Krunk-Arena 2.0</h1>
       <p style="color:#cbd5e1; font-size:13px; margin-top:4px;">
-        Links laufen, rechts Kopf drehen, extra Feuer- & Ziel-Knopf (PC: auch Taste <strong>F</strong>) und frei anpassbares iPad-Layout!
+        Begehbare Häuser & Hallen, echte Wand-Kollision für Laufen & Schüsse, Zielfernrohr (<span class="key">F</span> / Button) und iPad-Swipe!
       </p>
 
       <div class="lobby-row">
@@ -461,7 +443,7 @@
           <div class="sub-label">Steuerung</div>
           <div class="toggle-group">
             <button class="toggle-btn active" id="ctrlAutoBtn">Auto</button>
-            <button class="toggle-btn" id="ctrlTouchBtn">iPad Sticks</button>
+            <button class="toggle-btn" id="ctrlTouchBtn">iPad Swipe</button>
             <button class="toggle-btn" id="ctrlDeskBtn">PC / Maus</button>
           </div>
         </div>
@@ -494,10 +476,10 @@
       const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
 
       const CLASSES = [
-        { id: 0, name: 'Triggerman', weapon: 'Sturmgewehr', hp: 100, speed: 12.8, mag: 30, fireRate: 0.11, damage: 24, pellets: 1, spread: 0.013, reload: 1.25, zoomFov: 56, color: 0x3b82f6, desc: 'Präzises Sturmgewehr & 100 HP.' },
-        { id: 1, name: 'Hunter', weapon: 'Scharfschütze', hp: 75, speed: 13.4, mag: 5, fireRate: 0.85, damage: 95, pellets: 1, spread: 0.002, reload: 1.5, zoomFov: 24, color: 0xef4444, desc: 'Sniper mit Zielfernrohr & 75 HP.' },
-        { id: 2, name: 'Run N Gun', weapon: 'Maschinenpistole', hp: 100, speed: 14.8, mag: 36, fireRate: 0.075, damage: 17, pellets: 1, spread: 0.026, reload: 1.05, zoomFov: 64, color: 0x10b981, desc: 'Hohes Tempo und schnelle SMG.' },
-        { id: 3, name: 'Vince', weapon: 'Schrotflinte', hp: 95, speed: 13.1, mag: 4, fireRate: 0.65, damage: 16, pellets: 8, spread: 0.072, reload: 1.35, zoomFov: 62, color: 0xf59e0b, desc: '8 Schrotkugeln auf kurze Distanz.' }
+        { id: 0, name: 'Triggerman', weapon: 'Sturmgewehr', hp: 100, speed: 12.8, mag: 30, fireRate: 0.11, damage: 24, pellets: 1, spread: 0.012, reload: 1.25, zoomFov: 36, color: 0x3b82f6, desc: 'Präzises Sturmgewehr mit Zielfernrohr-Zoom & 100 HP.' },
+        { id: 1, name: 'Hunter', weapon: 'Scharfschütze', hp: 75, speed: 13.4, mag: 5, fireRate: 0.85, damage: 95, pellets: 1, spread: 0.0015, reload: 1.5, zoomFov: 16, color: 0xef4444, desc: 'Starkes Langstrecken-Zielfernrohr & 75 HP.' },
+        { id: 2, name: 'Run N Gun', weapon: 'Maschinenpistole', hp: 100, speed: 14.8, mag: 36, fireRate: 0.075, damage: 17, pellets: 1, spread: 0.025, reload: 1.05, zoomFov: 44, color: 0x10b981, desc: 'Hohes Tempo und schnelle SMG.' },
+        { id: 3, name: 'Vince', weapon: 'Schrotflinte', hp: 95, speed: 13.1, mag: 4, fireRate: 0.65, damage: 16, pellets: 8, spread: 0.07, reload: 1.35, zoomFov: 42, color: 0xf59e0b, desc: '8 Schrotkugeln auf kurze Distanz.' }
       ];
 
       const state = {
@@ -508,7 +490,7 @@
         ads: false, yaw: 0, pitch: 0,
         pos: new THREE.Vector3(0, 1.8, 22), vel: new THREE.Vector3(),
         onGround: true, crouching: false, touchSlide: false,
-        joyX: 0, joyY: 0, lookX: 0, lookY: 0, lookActive: false,
+        joyX: 0, joyY: 0,
         keys: {}, mouseDown: false, touchFiring: false,
         serverPlayers: {}, serverBots: {}
       };
@@ -517,23 +499,21 @@
         if (state.reloading && active) return;
         state.ads = active;
         document.getElementById('tAdsBtn').classList.toggle('active', state.ads);
-        if (state.classIdx === 1) {
-          document.getElementById('scopeOverlay').style.display = state.ads ? 'block' : 'none';
-          weaponPivot.visible = !state.ads;
-        }
+        document.getElementById('scopeOverlay').style.display = state.ads ? 'block' : 'none';
+        document.getElementById('crosshair').style.display = state.ads ? 'none' : 'block';
+        weaponPivot.visible = !state.ads;
       }
 
-      // --- FREI VERSCHIEBBARES IPAD-LAYOUT ---
+      // --- VERSCHIEBBARES IPAD-LAYOUT ---
       function getDefaultPositions() {
         const w = window.innerWidth, h = window.innerHeight;
         return {
           moveStick: { left: 26, top: Math.max(180, h - 186) },
-          lookStick: { left: Math.max(200, w - 172), top: Math.max(180, h - 186) },
-          tFireBtn: { left: Math.max(180, w - 284), top: Math.max(180, h - 102) },
-          tAdsBtn: { left: Math.max(180, w - 284), top: Math.max(120, h - 166) },
-          tJumpBtn: { left: Math.max(180, w - 368), top: Math.max(120, h - 166) },
-          tSlideBtn: { left: Math.max(180, w - 368), top: Math.max(180, h - 102) },
-          tReloadBtn: { left: Math.max(180, w - 452), top: Math.max(180, h - 102) }
+          tFireBtn: { left: Math.max(180, w - 128), top: Math.max(180, h - 114) },
+          tAdsBtn: { left: Math.max(180, w - 220), top: Math.max(120, h - 114) },
+          tJumpBtn: { left: Math.max(180, w - 128), top: Math.max(120, h - 182) },
+          tSlideBtn: { left: Math.max(180, w - 220), top: Math.max(120, h - 182) },
+          tReloadBtn: { left: Math.max(180, w - 312), top: Math.max(120, h - 114) }
         };
       }
 
@@ -573,37 +553,30 @@
         document.getElementById('touchControls').classList.toggle('edit-mode-active', enabled);
         document.getElementById('layoutEditBanner').style.display = enabled ? 'flex' : 'none';
         resetMoveStick();
-        resetLookStick();
+        swipeLookId = null;
         state.touchFiring = false;
         document.getElementById('tFireBtn').classList.remove('active');
       }
 
-      // Drag-and-Drop für jedes verschiebbare Touch-Element im Edit-Modus
       document.querySelectorAll('.draggable-ctrl').forEach(el => {
         let dragTouchId = null, offsetX = 0, offsetY = 0;
         el.addEventListener('touchstart', e => {
           if (!state.editLayout) return;
-          e.preventDefault();
-          e.stopPropagation();
-          const t = e.changedTouches[0];
-          dragTouchId = t.identifier;
+          e.preventDefault(); e.stopPropagation();
+          const t = e.changedTouches[0]; dragTouchId = t.identifier;
           const rect = el.getBoundingClientRect();
-          offsetX = t.clientX - rect.left;
-          offsetY = t.clientY - rect.top;
+          offsetX = t.clientX - rect.left; offsetY = t.clientY - rect.top;
         }, { passive: false });
 
         el.addEventListener('touchmove', e => {
           if (!state.editLayout || dragTouchId === null) return;
-          e.preventDefault();
-          e.stopPropagation();
+          e.preventDefault(); e.stopPropagation();
           for (const t of e.changedTouches) {
             if (t.identifier === dragTouchId) {
               const maxL = Math.max(8, window.innerWidth - el.offsetWidth - 8);
               const maxT = Math.max(80, window.innerHeight - el.offsetHeight - 8);
-              const nl = Math.max(8, Math.min(maxL, t.clientX - offsetX));
-              const nt = Math.max(80, Math.min(maxT, t.clientY - offsetY));
-              el.style.left = nl + 'px';
-              el.style.top = nt + 'px';
+              el.style.left = Math.max(8, Math.min(maxL, t.clientX - offsetX)) + 'px';
+              el.style.top = Math.max(80, Math.min(maxT, t.clientY - offsetY)) + 'px';
             }
           }
         }, { passive: false });
@@ -611,29 +584,21 @@
         const endDrag = e => {
           if (!state.editLayout) return;
           for (const t of e.changedTouches) {
-            if (t.identifier === dragTouchId) {
-              dragTouchId = null;
-              saveCurrentLayout();
-            }
+            if (t.identifier === dragTouchId) { dragTouchId = null; saveCurrentLayout(); }
           }
         };
         el.addEventListener('touchend', endDrag);
         el.addEventListener('touchcancel', endDrag);
       });
 
-      document.getElementById('tEditBtn').addEventListener('touchstart', e => {
-        e.preventDefault(); setLayoutEditMode(!state.editLayout);
-      }, { passive: false });
+      document.getElementById('tEditBtn').addEventListener('touchstart', e => { e.preventDefault(); setLayoutEditMode(!state.editLayout); }, { passive: false });
       document.getElementById('resetLayoutBtn').onclick = () => resetLayout();
       document.getElementById('doneLayoutBtn').onclick = () => setLayoutEditMode(false);
       document.getElementById('menuResetLayoutBtn').onclick = () => resetLayout();
       document.getElementById('menuEditLayoutBtn').onclick = () => {
-        state.controlMode = 'touch';
-        localStorage.setItem('krunk_ctrl', 'touch');
-        startSession(true);
+        state.controlMode = 'touch'; localStorage.setItem('krunk_ctrl', 'touch'); startSession(true);
       };
 
-      // --- STEUERUNGSMODUS ---
       function shouldShowTouchControls() {
         if (state.controlMode === 'touch') return true;
         if (state.controlMode === 'desktop') return false;
@@ -687,7 +652,7 @@
       }
       renderClassCards();
 
-      // --- TEXTUREN & 3D-WELT ---
+      // --- TEXTUREN & BEGEHBARE HÄUSER / HALLEN ---
       function createTileTexture() {
         const c = document.createElement('canvas'); c.width = 256; c.height = 256;
         const ctx = c.getContext('2d');
@@ -699,20 +664,20 @@
         return tex;
       }
 
-      function createCrateTexture(baseHex, trimHex) {
+      function createWallTexture(baseHex, trimHex) {
         const c = document.createElement('canvas'); c.width = 256; c.height = 256;
         const ctx = c.getContext('2d');
         ctx.fillStyle = baseHex; ctx.fillRect(0, 0, 256, 256);
-        ctx.strokeStyle = trimHex; ctx.lineWidth = 22; ctx.strokeRect(11, 11, 234, 234);
-        ctx.lineWidth = 14; ctx.beginPath(); ctx.moveTo(16, 16); ctx.lineTo(240, 240); ctx.stroke();
+        ctx.strokeStyle = trimHex; ctx.lineWidth = 18; ctx.strokeRect(9, 9, 238, 238);
+        ctx.fillStyle = 'rgba(0,0,0,0.16)';
+        for (let y = 36; y < 230; y += 36) ctx.fillRect(16, y, 224, 3);
         return new THREE.CanvasTexture(c);
       }
 
       const floorTex = createTileTexture();
-      const woodCrateTex = createCrateTexture('#b45309', '#78350f');
-      const steelWallTex = createCrateTexture('#475569', '#1e293b');
-      const redWallTex = createCrateTexture('#b91c1c', '#7f1d1d');
-      const blueWallTex = createCrateTexture('#1d4ed8', '#1e3a8a');
+      const houseWallTex = createWallTexture('#c26d1f', '#7c2d12');
+      const hallWallTex = createWallTexture('#475569', '#1e293b');
+      const coverTex = createWallTexture('#92400e', '#451a03');
 
       const canvas = document.getElementById('game');
       const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -734,51 +699,100 @@
       const sun = new THREE.DirectionalLight(0xfffbeb, 1.25);
       sun.position.set(42, 68, 32); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
       const d = 58;
-      sun.shadow.camera.left = -d; sun.shadow.camera.right = d; sun.shadow.camera.top = d; sun.shadow.camera.bottom = -d;
+      sun.shadow.camera.left = -d; sun.shadow.camera.right = d;
+      sun.shadow.camera.top = d; sun.shadow.camera.bottom = -d;
       scene.add(sun);
 
       const floor = new THREE.Mesh(new THREE.PlaneGeometry(110, 110), new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.78, metalness: 0.1 }));
       floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
 
-      const redPad = new THREE.Mesh(new THREE.PlaneGeometry(24, 16), new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.22 }));
-      redPad.rotation.x = -Math.PI / 2; redPad.position.set(-34, 0.03, -38); scene.add(redPad);
-      const bluePad = new THREE.Mesh(new THREE.PlaneGeometry(24, 16), new THREE.MeshBasicMaterial({ color: 0x3b82f6, transparent: true, opacity: 0.22 }));
-      bluePad.rotation.x = -Math.PI / 2; bluePad.position.set(34, 0.03, 38); scene.add(bluePad);
+      const redPad = new THREE.Mesh(new THREE.PlaneGeometry(20, 14), new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.2 }));
+      redPad.rotation.x = -Math.PI / 2; redPad.position.set(-36, 0.03, -40); scene.add(redPad);
+      const bluePad = new THREE.Mesh(new THREE.PlaneGeometry(20, 14), new THREE.MeshBasicMaterial({ color: 0x3b82f6, transparent: true, opacity: 0.2 }));
+      bluePad.rotation.x = -Math.PI / 2; bluePad.position.set(36, 0.03, 40); scene.add(bluePad);
 
-      const colliders = []; const worldMeshes = [];
-      function addBlock(x, y, z, w, h, depth, texOrColor) {
+      const colliders = [];
+      const worldMeshes = [];
+
+      function addWallBox(minX, maxX, minZ, maxZ, topY, texOrColor) {
+        const w = maxX - minX;
+        const depth = maxZ - minZ;
+        const cx = (minX + maxX) / 2;
+        const cz = (minZ + maxZ) / 2;
         const mat = typeof texOrColor === 'number'
           ? new THREE.MeshStandardMaterial({ color: texOrColor, roughness: 0.65 })
           : new THREE.MeshStandardMaterial({ map: texOrColor, roughness: 0.65 });
-        const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, depth), mat);
-        mesh.position.set(x, y + h / 2, z); mesh.castShadow = true; mesh.receiveShadow = true;
-        scene.add(mesh); worldMeshes.push(mesh);
-        colliders.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - depth / 2, maxZ: z + depth / 2, topY: y + h });
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, topY, depth), mat);
+        mesh.position.set(cx, topY / 2, cz);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        scene.add(mesh);
+        worldMeshes.push(mesh);
+        colliders.push({ minX, maxX, minZ, maxZ, topY });
       }
 
-      addBlock(0, 0, -51, 104, 8, 2, steelWallTex);
-      addBlock(0, 0, 51, 104, 8, 2, steelWallTex);
-      addBlock(-51, 0, 0, 2, 8, 104, steelWallTex);
-      addBlock(51, 0, 0, 2, 8, 104, steelWallTex);
-      addBlock(0, 0, 0, 10, 3.2, 10, steelWallTex);
-      addBlock(0, 3.2, 0, 4, 2.2, 4, woodCrateTex);
-      addBlock(-16, 0, -14, 4, 3, 4, woodCrateTex);
-      addBlock(16, 0, -14, 4, 3, 4, woodCrateTex);
-      addBlock(-16, 0, 14, 4, 3, 4, woodCrateTex);
-      addBlock(16, 0, 14, 4, 3, 4, woodCrateTex);
-      addBlock(-28, 0, 0, 5, 4.5, 12, steelWallTex);
-      addBlock(28, 0, 0, 5, 4.5, 12, steelWallTex);
-      addBlock(0, 0, -28, 14, 3.5, 4, redWallTex);
-      addBlock(0, 0, 28, 14, 3.5, 4, blueWallTex);
-
-      function addRamp(x, z, w, h, length) {
-        const ramp = new THREE.Mesh(new THREE.BoxGeometry(w, 0.35, length), new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.6 }));
-        ramp.rotation.x = -Math.atan2(h, length); ramp.position.set(x, h * 0.5, z);
-        ramp.castShadow = true; ramp.receiveShadow = true;
-        scene.add(ramp); worldMeshes.push(ramp);
+      function addRoof(cx, cz, w, depth, y, colorHex) {
+        const roof = new THREE.Mesh(
+          new THREE.BoxGeometry(w, 0.35, depth),
+          new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.7 })
+        );
+        roof.position.set(cx, y, cz);
+        roof.castShadow = true;
+        scene.add(roof);
+        worldMeshes.push(roof);
       }
-      addRamp(0, 8.2, 4.2, 3.2, 6.5);
-      addRamp(0, -8.2, 4.2, 3.2, 6.5);
+
+      // Außenmauern
+      addWallBox(-52, -50, -52, 52, 9, hallWallTex);
+      addWallBox(50, 52, -52, 52, 9, hallWallTex);
+      addWallBox(-52, 52, -52, -50, 9, hallWallTex);
+      addWallBox(-52, 52, 50, 52, 9, hallWallTex);
+
+      // BEGEHBARES HAUS NORD-WEST (Türöffnung Ostseite z: -22..-18)
+      addWallBox(-28, -14, -26, -25.2, 4.5, houseWallTex);
+      addWallBox(-28, -14, -14.8, -14, 4.5, houseWallTex);
+      addWallBox(-28, -27.2, -25.2, -14.8, 4.5, houseWallTex);
+      addWallBox(-14.8, -14, -25.2, -22, 4.5, houseWallTex);
+      addWallBox(-14.8, -14, -18, -14.8, 4.5, houseWallTex);
+      addRoof(-21, -20, 14.6, 12.6, 4.65, 0x7f1d1d);
+      // Deckungskiste im Haus
+      addWallBox(-25.5, -23.5, -22, -20, 1.3, coverTex);
+
+      // BEGEHBARES HAUS SÜD-OST (Türöffnung Westseite z: 18..22)
+      addWallBox(14, 28, 14, 14.8, 4.5, houseWallTex);
+      addWallBox(14, 28, 25.2, 26, 4.5, houseWallTex);
+      addWallBox(27.2, 28, 14.8, 25.2, 4.5, houseWallTex);
+      addWallBox(14, 14.8, 14.8, 18, 4.5, houseWallTex);
+      addWallBox(14, 14.8, 22, 25.2, 4.5, houseWallTex);
+      addRoof(21, 20, 14.6, 12.6, 4.65, 0x1e3a8a);
+      addWallBox(23.5, 25.5, 20, 22, 1.3, coverTex);
+
+      // BEGEHBARE GROSSE HALLE NORD-OST (Tor im Süden x: 19..27)
+      addWallBox(12, 34, -34, -33.1, 6.2, hallWallTex);
+      addWallBox(12, 12.9, -33.1, -18, 6.2, hallWallTex);
+      addWallBox(33.1, 34, -33.1, -18, 6.2, hallWallTex);
+      addWallBox(12, 19, -18.9, -18, 6.2, hallWallTex);
+      addWallBox(27, 34, -18.9, -18, 6.2, hallWallTex);
+      addRoof(23, -26, 22.6, 16.6, 6.35, 0x334155);
+      // Deckungspfeiler in der Halle
+      addWallBox(17, 19.2, -28, -25.8, 2.2, coverTex);
+      addWallBox(26.8, 29, -28, -25.8, 2.2, coverTex);
+
+      // BEGEHBARE GROSSE HALLE SÜD-WEST (Tor im Norden x: -27..-19)
+      addWallBox(-34, -12, 33.1, 34, 6.2, hallWallTex);
+      addWallBox(-34, -33.1, 18, 33.1, 6.2, hallWallTex);
+      addWallBox(-12.9, -12, 18, 33.1, 6.2, hallWallTex);
+      addWallBox(-34, -27, 18, 18.9, 6.2, hallWallTex);
+      addWallBox(-19, -12, 18, 18.9, 6.2, hallWallTex);
+      addRoof(-23, 26, 22.6, 16.6, 6.35, 0x334155);
+      addWallBox(-29, -26.8, 25.8, 28, 2.2, coverTex);
+      addWallBox(-19.2, -17, 25.8, 28, 2.2, coverTex);
+
+      // ZENTRALE DECKUNGSMAUERN (nicht durchlässig für Laufen & Schüsse)
+      addWallBox(-6, 6, -2.2, -1.4, 3.4, hallWallTex);
+      addWallBox(-6, 6, 1.4, 2.2, 3.4, hallWallTex);
+      addWallBox(-6, -5.2, -2.2, 2.2, 3.4, hallWallTex);
+      addWallBox(5.2, 6, -2.2, 2.2, 3.4, hallWallTex);
 
       // --- FIRST-PERSON WAFFE ---
       const weaponPivot = new THREE.Group(); camera.add(weaponPivot);
@@ -913,7 +927,9 @@
         });
         socket.on('remoteShot', ({ shooterId, start, end, team }) => {
           if (!shooterId || shooterId === state.myId || !start || !end) return;
-          spawnTracer(new THREE.Vector3(start.x, start.y, start.z), new THREE.Vector3(end.x, end.y, end.z), team === 'red' ? 0xfca5a5 : (team === 'blue' ? 0x93c5fd : 0xfef08a));
+          const endVec = new THREE.Vector3(end.x, end.y, end.z);
+          spawnTracer(new THREE.Vector3(start.x, start.y, start.z), endVec, team === 'red' ? 0xfca5a5 : (team === 'blue' ? 0x93c5fd : 0xfef08a));
+          spawnSparks(endVec, 0xfef08a, 3);
           const av = avatars[shooterId];
           if (av) { av.muzzleTimer = 0.07; av.thirdWeapon.userData.muzzle.visible = true; }
         });
@@ -953,11 +969,11 @@
         const w = mapCanvas.width, h = mapCanvas.height, scale = w / 106;
         const toMap = (x, z) => [(x + 53) * scale, (z + 53) * scale];
         mapCtx.clearRect(0, 0, w, h);
-        mapCtx.fillStyle = 'rgba(148, 163, 184, 0.35)';
+        mapCtx.fillStyle = 'rgba(148, 163, 184, 0.45)';
         colliders.forEach(c => {
           if (Math.abs(c.minX) > 49 || Math.abs(c.minZ) > 49) return;
           const [mx, my] = toMap(c.minX, c.minZ);
-          mapCtx.fillRect(mx, my, (c.maxX - c.minX) * scale, (c.maxZ - c.minZ) * scale);
+          mapCtx.fillRect(mx, my, Math.max(1.5, (c.maxX - c.minX) * scale), Math.max(1.5, (c.maxZ - c.minZ) * scale));
         });
         [...Object.values(state.serverPlayers).filter(p => p.id !== state.myId), ...Object.values(state.serverBots)].forEach(e => {
           const [mx, my] = toMap(e.x, e.z);
@@ -1018,21 +1034,14 @@
         document.getElementById('ammoText').textContent = state.reloading ? 'LÄDT...' : `${state.ammo} / ${cls.mag}`;
       }
 
-      function getRampHeightAt(x, z) {
-        if (Math.abs(x) <= 2.1) {
-          if (z >= 5 && z <= 11.5) return ((11.5 - z) / 6.5) * 3.2;
-          if (z <= -5 && z >= -11.5) return ((z + 11.5) / 6.5) * 3.2;
-        }
-        return 0;
-      }
-
       function checkObstacle(x, z, radius = 0.55) {
         for (const c of colliders) {
-          if (x + radius > c.minX && x - radius < c.maxX && z + radius > c.minZ && z - radius < c.maxZ && state.pos.y - 1.55 < c.topY - 0.35) return true;
+          if (x + radius > c.minX && x - radius < c.maxX && z + radius > c.minZ && z - radius < c.maxZ && state.pos.y - 1.55 < c.topY - 0.25) return true;
         }
         return false;
       }
 
+      // --- SCHIESSEN (WÄNDE BLOCKIEREN SCHÜSSE SAUBER) ---
       const raycaster = new THREE.Raycaster();
       let hitmarkerTimer = 0, recoilZ = 0;
 
@@ -1046,35 +1055,50 @@
         playSound(cls.id === 1 ? 140 : 240, 42, 0.11, 'sawtooth', 0.08);
 
         const muzzleWorld = new THREE.Vector3(); muzzleFlash.getWorldPosition(muzzleWorld);
-        const targetMeshes = [...worldMeshes];
-        Object.values(avatars).forEach(av => targetMeshes.push(av.head, av.torso));
+        const enemyMeshes = [];
+        Object.values(avatars).forEach(av => enemyMeshes.push(av.head, av.torso));
+        const allRayTargets = [...worldMeshes, ...enemyMeshes];
 
         let lastEndPoint = null;
         for (let p = 0; p < cls.pellets; p++) {
-          const spreadFactor = state.ads ? cls.spread * 0.25 : cls.spread;
+          const spreadFactor = state.ads ? cls.spread * 0.2 : cls.spread;
           raycaster.setFromCamera(new THREE.Vector2((Math.random() - 0.5) * spreadFactor, (Math.random() - 0.5) * spreadFactor), camera);
-          const hits = raycaster.intersectObjects(targetMeshes, false);
+          const hits = raycaster.intersectObjects(allRayTargets, false);
+
           if (hits.length > 0) {
-            const hit = hits[0]; lastEndPoint = hit.point;
-            spawnTracer(muzzleWorld, hit.point, 0xfef08a);
-            const entry = Object.entries(avatars).find(([, av]) => av.head === hit.object || av.torso === hit.object);
-            if (entry) {
-              const [targetId, av] = entry;
-              if (state.gameMode === 'TDM' && av.team === state.myTeam) continue;
-              const isHeadshot = av.head === hit.object;
-              const dmg = isHeadshot ? Math.round(cls.damage * 1.55) : cls.damage;
-              spawnSparks(hit.point, isHeadshot ? 0xfacc15 : 0xef4444, 7);
-              hitmarkerTimer = 0.14; document.getElementById('hitmarker').style.opacity = '1';
-              playSound(isHeadshot ? 980 : 660, 420, 0.06, 'sine', 0.08);
-              socket?.emit('hit', { targetId, damage: dmg, isHeadshot });
+            const firstHit = hits[0];
+            // Prüfen, ob vor einem getroffenen Gegner eine Haus-/Hallenwand steht
+            const firstWallIdx = hits.findIndex(h => worldMeshes.includes(h.object));
+            const firstEnemyIdx = hits.findIndex(h => enemyMeshes.includes(h.object));
+
+            if (firstEnemyIdx !== -1 && (firstWallIdx === -1 || firstEnemyIdx < firstWallIdx)) {
+              const enemyHit = hits[firstEnemyIdx];
+              lastEndPoint = enemyHit.point;
+              spawnTracer(muzzleWorld, enemyHit.point, 0xfef08a);
+
+              const entry = Object.entries(avatars).find(([, av]) => av.head === enemyHit.object || av.torso === enemyHit.object);
+              if (entry) {
+                const [targetId, av] = entry;
+                if (state.gameMode === 'TDM' && av.team === state.myTeam) continue;
+                const isHeadshot = av.head === enemyHit.object;
+                const dmg = isHeadshot ? Math.round(cls.damage * 1.55) : cls.damage;
+                spawnSparks(enemyHit.point, isHeadshot ? 0xfacc15 : 0xef4444, 7);
+                hitmarkerTimer = 0.14; document.getElementById('hitmarker').style.opacity = '1';
+                playSound(isHeadshot ? 980 : 660, 420, 0.06, 'sine', 0.08);
+                socket?.emit('hit', { targetId, damage: dmg, isHeadshot });
+              }
             } else {
-              spawnSparks(hit.point, 0x94a3b8, 4);
+              lastEndPoint = firstHit.point;
+              spawnTracer(muzzleWorld, firstHit.point, 0xfef08a);
+              spawnSparks(firstHit.point, 0x94a3b8, 5);
             }
           } else {
-            const farPoint = raycaster.ray.origin.clone().addScaledVector(raycaster.ray.direction, 70);
-            lastEndPoint = farPoint; spawnTracer(muzzleWorld, farPoint, 0xfef08a);
+            const farPoint = raycaster.ray.origin.clone().addScaledVector(raycaster.ray.direction, 75);
+            lastEndPoint = farPoint;
+            spawnTracer(muzzleWorld, farPoint, 0xfef08a);
           }
         }
+
         if (lastEndPoint) {
           socket?.emit('shotFired', { start: { x: muzzleWorld.x, y: muzzleWorld.y, z: muzzleWorld.z }, end: { x: lastEndPoint.x, y: lastEndPoint.y, z: lastEndPoint.z } });
         }
@@ -1099,7 +1123,7 @@
         }
       }
 
-      // --- MOVE-STICK (LINKS) & KOPF-STICK (RECHTS) ---
+      // --- LINKER BEWEGUNGS-STICK & FREIES WISCHEN ZUM UMSCHAUEN ---
       const moveStick = document.getElementById('moveStick');
       const moveKnob = document.getElementById('moveKnob');
       let moveTouchId = null;
@@ -1118,14 +1142,14 @@
 
       moveStick.addEventListener('touchstart', e => {
         if (state.editLayout) return;
-        e.preventDefault();
+        e.preventDefault(); e.stopPropagation();
         const t = e.changedTouches[0]; moveTouchId = t.identifier;
         updateMoveStick(t.clientX, t.clientY);
       }, { passive: false });
 
       moveStick.addEventListener('touchmove', e => {
         if (state.editLayout) return;
-        e.preventDefault();
+        e.preventDefault(); e.stopPropagation();
         for (const t of e.changedTouches) if (t.identifier === moveTouchId) updateMoveStick(t.clientX, t.clientY);
       }, { passive: false });
 
@@ -1136,80 +1160,88 @@
       moveStick.addEventListener('touchend', resetMoveStick);
       moveStick.addEventListener('touchcancel', resetMoveStick);
 
-      // Rechter Stick: Nur Kopf/Kamera bewegen (schießt NICHT beim Loslassen)
-      const lookStick = document.getElementById('lookStick');
-      const lookKnob = document.getElementById('lookKnob');
-      let lookTouchId = null;
+      // Freies Wischen über das Display für Kamera/Zielen (ohne rechten Stick)
+      const swipeLookLayer = document.getElementById('swipeLookLayer');
+      let swipeLookId = null, lastSwipeX = 0, lastSwipeY = 0;
 
-      function updateLookStick(cx, cy) {
-        const rect = lookStick.getBoundingClientRect();
-        const maxR = rect.width * 0.34;
-        let dx = cx - (rect.left + rect.width / 2);
-        let dy = cy - (rect.top + rect.height / 2);
-        const dist = Math.hypot(dx, dy);
-        if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
-        lookKnob.style.transform = `translate(${dx}px, ${dy}px)`;
-        state.lookX = dx / maxR;
-        state.lookY = dy / maxR;
-      }
-
-      lookStick.addEventListener('touchstart', e => {
-        if (state.editLayout) return;
+      swipeLookLayer.addEventListener('touchstart', e => {
+        if (state.editLayout || !state.playing) return;
         e.preventDefault();
-        const t = e.changedTouches[0]; lookTouchId = t.identifier; state.lookActive = true;
-        updateLookStick(t.clientX, t.clientY);
+        for (const t of e.changedTouches) {
+          if (t.identifier !== moveTouchId && swipeLookId === null) {
+            swipeLookId = t.identifier;
+            lastSwipeX = t.clientX;
+            lastSwipeY = t.clientY;
+          }
+        }
       }, { passive: false });
 
-      lookStick.addEventListener('touchmove', e => {
-        if (state.editLayout) return;
+      swipeLookLayer.addEventListener('touchmove', e => {
+        if (state.editLayout || swipeLookId === null) return;
         e.preventDefault();
-        for (const t of e.changedTouches) if (t.identifier === lookTouchId) updateLookStick(t.clientX, t.clientY);
+        for (const t of e.changedTouches) {
+          if (t.identifier === swipeLookId) {
+            const dx = t.clientX - lastSwipeX;
+            const dy = t.clientY - lastSwipeY;
+            lastSwipeX = t.clientX;
+            lastSwipeY = t.clientY;
+            const sens = state.ads ? 0.0022 : 0.0046;
+            state.yaw -= dx * sens;
+            state.pitch = Math.max(-1.45, Math.min(1.45, state.pitch - dy * sens));
+          }
+        }
       }, { passive: false });
 
-      function resetLookStick() {
-        lookTouchId = null; state.lookActive = false; state.lookX = 0; state.lookY = 0;
-        lookKnob.style.transform = 'translate(0px, 0px)';
-      }
-      lookStick.addEventListener('touchend', resetLookStick);
-      lookStick.addEventListener('touchcancel', resetLookStick);
+      const endSwipeLook = e => {
+        for (const t of e.changedTouches) {
+          if (t.identifier === swipeLookId) swipeLookId = null;
+        }
+      };
+      swipeLookLayer.addEventListener('touchend', endSwipeLook);
+      swipeLookLayer.addEventListener('touchcancel', endSwipeLook);
 
-      // Eigener FEUER-Knopf
+      // Verschiebbare Touch-Knöpfe
       const tFireBtn = document.getElementById('tFireBtn');
       tFireBtn.addEventListener('touchstart', e => {
         if (state.editLayout) return;
-        e.preventDefault(); state.touchFiring = true; tFireBtn.classList.add('active'); shoot();
+        e.preventDefault(); e.stopPropagation();
+        state.touchFiring = true; tFireBtn.classList.add('active'); shoot();
       }, { passive: false });
-      const stopFire = () => { state.touchFiring = false; tFireBtn.classList.remove('active'); };
+      const stopFire = e => {
+        if (state.editLayout) return;
+        e?.stopPropagation?.();
+        state.touchFiring = false; tFireBtn.classList.remove('active');
+      };
       tFireBtn.addEventListener('touchend', stopFire); tFireBtn.addEventListener('touchcancel', stopFire);
 
-      // Eigener ZIELEN-Knopf
       document.getElementById('tAdsBtn').addEventListener('touchstart', e => {
         if (state.editLayout) return;
-        e.preventDefault(); setAdsState(!state.ads);
+        e.preventDefault(); e.stopPropagation(); setAdsState(!state.ads);
       }, { passive: false });
 
       document.getElementById('tJumpBtn').addEventListener('touchstart', e => {
         if (state.editLayout) return;
-        e.preventDefault(); triggerJump();
+        e.preventDefault(); e.stopPropagation(); triggerJump();
       }, { passive: false });
 
       const tSlideBtn = document.getElementById('tSlideBtn');
       tSlideBtn.addEventListener('touchstart', e => {
         if (state.editLayout) return;
-        e.preventDefault(); state.touchSlide = !state.touchSlide; tSlideBtn.classList.toggle('active', state.touchSlide);
+        e.preventDefault(); e.stopPropagation();
+        state.touchSlide = !state.touchSlide; tSlideBtn.classList.toggle('active', state.touchSlide);
       }, { passive: false });
 
       document.getElementById('tReloadBtn').addEventListener('touchstart', e => {
         if (state.editLayout) return;
-        e.preventDefault(); startReload();
+        e.preventDefault(); e.stopPropagation(); startReload();
       }, { passive: false });
 
       document.querySelectorAll('.t-mini[data-class]').forEach(btn => {
-        btn.addEventListener('touchstart', e => { e.preventDefault(); equipClass(Number(btn.dataset.class)); }, { passive: false });
+        btn.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); equipClass(Number(btn.dataset.class)); }, { passive: false });
       });
 
       document.getElementById('tBoardBtn').addEventListener('touchstart', e => {
-        e.preventDefault();
+        e.preventDefault(); e.stopPropagation();
         const sb = document.getElementById('scoreboard');
         sb.style.display = sb.style.display === 'block' ? 'none' : 'block';
       }, { passive: false });
@@ -1217,13 +1249,12 @@
       document.getElementById('closeBoardBtn').onclick = () => { document.getElementById('scoreboard').style.display = 'none'; };
 
       document.getElementById('tMenuBtn').addEventListener('touchstart', e => {
-        e.preventDefault();
-        setLayoutEditMode(false);
+        e.preventDefault(); e.stopPropagation();
+        setLayoutEditMode(false); setAdsState(false);
         state.playing = false; state.touchFiring = false;
         document.getElementById('menuOverlay').style.display = 'flex';
         document.getElementById('hud').style.display = 'none';
         document.getElementById('touchControls').style.display = 'none';
-        document.getElementById('scopeOverlay').style.display = 'none';
       }, { passive: false });
 
       // --- START & DESKTOP INPUTS ---
@@ -1251,7 +1282,7 @@
 
       window.addEventListener('mousemove', e => {
         if (!state.playing || document.pointerLockElement !== canvas) return;
-        const sens = state.ads ? 0.0011 : 0.0022;
+        const sens = state.ads ? 0.001 : 0.0022;
         state.yaw -= e.movementX * sens;
         state.pitch = Math.max(-1.45, Math.min(1.45, state.pitch - e.movementY * sens));
       });
@@ -1280,12 +1311,11 @@
         if (e.code === 'Digit3') equipClass(2);
         if (e.code === 'Digit4') equipClass(3);
         if (e.code === 'KeyM') {
-          state.playing = false; setLayoutEditMode(false);
+          state.playing = false; setLayoutEditMode(false); setAdsState(false);
           document.getElementById('menuOverlay').style.display = 'flex';
           document.getElementById('hud').style.display = 'none';
           document.getElementById('touchControls').style.display = 'none';
           document.getElementById('scoreboard').style.display = 'none';
-          document.getElementById('scopeOverlay').style.display = 'none';
           if (document.pointerLockElement) document.exitPointerLock();
         }
         if (e.code === 'Space') triggerJump();
@@ -1328,13 +1358,6 @@
           const cls = CLASSES[state.classIdx];
           if (state.fireCooldown > 0) state.fireCooldown -= dt;
 
-          // Rechter Stick dreht sauber den Kopf (Yaw & Pitch)
-          if (state.lookActive && !state.editLayout && (Math.abs(state.lookX) > 0.08 || Math.abs(state.lookY) > 0.08)) {
-            const turnSpeed = state.ads ? 1.5 : 2.55;
-            state.yaw -= state.lookX * turnSpeed * dt;
-            state.pitch = Math.max(-1.2, Math.min(1.15, state.pitch - state.lookY * 1.55 * dt));
-          }
-
           if (!state.editLayout && (state.mouseDown || state.touchFiring) && cls.fireRate < 0.25) shoot();
 
           if (state.reloading) {
@@ -1357,7 +1380,7 @@
           const wishDir = new THREE.Vector3().addScaledVector(forward, moveF).addScaledVector(right, moveR);
           if (wishDir.length() > 1) wishDir.normalize();
 
-          const maxSpeed = cls.speed * (state.ads ? 0.65 : 1.0);
+          const maxSpeed = cls.speed * (state.ads ? 0.62 : 1.0);
           if (state.onGround) {
             const friction = state.crouching ? 2.2 : 10.0;
             state.vel.x -= state.vel.x * friction * dt; state.vel.z -= state.vel.z * friction * dt;
@@ -1379,21 +1402,21 @@
           const nextZ = state.pos.z + state.vel.z * dt;
           if (!checkObstacle(state.pos.x, nextZ)) state.pos.z = nextZ; else state.vel.z = 0;
 
-          let supportY = getRampHeightAt(state.pos.x, state.pos.z);
-          for (const c of colliders) {
-            if (Math.abs(c.minX) > 49 || Math.abs(c.minZ) > 49) continue;
-            if (state.pos.x + 0.45 > c.minX && state.pos.x - 0.45 < c.maxX && state.pos.z + 0.45 > c.minZ && state.pos.z - 0.45 < c.maxZ) {
-              if (state.pos.y - eyeHeightOffset >= c.topY - 0.45 && c.topY > supportY) supportY = c.topY;
-            }
+          state.pos.y += state.vel.y * dt;
+          if (state.pos.y <= eyeHeightOffset && state.vel.y <= 0) {
+            state.pos.y = eyeHeightOffset; state.vel.y = 0; state.onGround = true;
           }
 
-          const targetEyeY = supportY + eyeHeightOffset;
-          state.pos.y += state.vel.y * dt;
-          if (state.pos.y <= targetEyeY && state.vel.y <= 0) { state.pos.y = targetEyeY; state.vel.y = 0; state.onGround = true; }
+          camera.position.copy(state.pos);
+          // Feines Zielfernrohr-Schwanken beim Zielen
+          const scopeSwayX = state.ads ? Math.sin(now * 0.0022) * 0.004 : 0;
+          const scopeSwayY = state.ads ? Math.cos(now * 0.0028) * 0.004 : 0;
+          camera.rotation.y = state.yaw + scopeSwayX;
+          camera.rotation.x = state.pitch + scopeSwayY;
 
-          camera.position.copy(state.pos); camera.rotation.y = state.yaw; camera.rotation.x = state.pitch;
           const baseFov = state.ads ? cls.zoomFov : 82 + Math.min(18, horizSpeed * 0.7);
-          camera.fov += (baseFov - camera.fov) * 12 * dt; camera.updateProjectionMatrix();
+          camera.fov += (baseFov - camera.fov) * 12 * dt;
+          camera.updateProjectionMatrix();
 
           recoilZ *= 0.82;
           const bobX = state.onGround && horizSpeed > 1 && !state.ads ? Math.cos(now * 0.012) * 0.012 : 0;
