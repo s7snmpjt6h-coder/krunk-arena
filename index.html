@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>KRUNK-ARENA 2.0 • iPad, PC & Mac Multiplayer</title>
+  <title>KRUNK-ARENA 2.0 • Brawl-Style Sticks & Multiplayer</title>
   <style>
     * {
       box-sizing: border-box;
@@ -46,7 +46,7 @@
     .sub-label { font-size: 11px; text-transform: uppercase; color: #94a3b8; font-weight: 800; letter-spacing: 0.05em; }
 
     #minimap {
-      width: 110px; height: 110px;
+      width: 104px; height: 104px;
       border-radius: 12px;
       background: rgba(11, 17, 30, 0.86);
       border: 1px solid rgba(255, 255, 255, 0.2);
@@ -95,7 +95,7 @@
     #scopeOverlay::after { top: 50%; left: 0; height: 1px; width: 100%; }
 
     #killFeed {
-      position: absolute; top: 136px; right: 12px;
+      position: absolute; top: 130px; right: 12px;
       display: flex; flex-direction: column; gap: 6px; align-items: flex-end;
     }
     .kill-entry {
@@ -105,19 +105,19 @@
     }
 
     .bottom-hud {
-      position: absolute; bottom: 14px; left: 14px; right: 14px;
-      display: flex; justify-content: space-between; align-items: flex-end;
+      position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%);
+      display: flex; gap: 12px; align-items: flex-end;
       transition: bottom 0.15s ease;
     }
     .hud-raised { bottom: 185px !important; }
-    .hp-wrap { width: 220px; }
-    .hp-num { font-size: 28px; font-weight: 900; color: #4ade80; line-height: 1; }
-    .hp-bar { margin-top: 5px; height: 10px; background: rgba(255,255,255,0.14); border-radius: 6px; overflow: hidden; }
+    .hp-wrap { width: 185px; }
+    .hp-num { font-size: 24px; font-weight: 900; color: #4ade80; line-height: 1; }
+    .hp-bar { margin-top: 5px; height: 9px; background: rgba(255,255,255,0.14); border-radius: 6px; overflow: hidden; }
     .hp-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #22c55e, #4ade80); transition: width 0.1s ease; }
-    .ammo-num { font-size: 30px; font-weight: 900; text-align: right; line-height: 1; }
-    .speed-badge { font-size: 11px; font-weight: 800; color: #38bdf8; margin-top: 5px; }
+    .ammo-num { font-size: 24px; font-weight: 900; text-align: right; line-height: 1; }
+    .speed-badge { font-size: 11px; font-weight: 800; color: #38bdf8; margin-top: 4px; }
 
-    /* --- TOUCH / IPAD STEUERUNG --- */
+    /* --- BRAWL-STARS STYLE DUAL-STICKS & IPAD STEUERUNG --- */
     #touchControls {
       position: fixed;
       inset: 0;
@@ -125,51 +125,93 @@
       display: none;
       z-index: 12;
     }
-    #lookZone {
+
+    .brawl-stick {
       position: absolute;
-      top: 0; right: 0; bottom: 0; left: 36%;
-      pointer-events: auto;
-      touch-action: none;
-    }
-    #stickZone {
-      position: absolute;
-      left: 24px;
       bottom: 24px;
-      width: 136px;
-      height: 136px;
+      width: 148px;
+      height: 148px;
       border-radius: 50%;
-      background: rgba(15, 23, 42, 0.52);
-      border: 2px solid rgba(255, 255, 255, 0.24);
+      background: radial-gradient(circle, rgba(15, 23, 42, 0.25) 35%, rgba(15, 23, 42, 0.68) 100%);
+      border: 3px solid rgba(255, 255, 255, 0.34);
+      box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.55), 0 10px 24px rgba(0, 0, 0, 0.45);
       pointer-events: auto;
       touch-action: none;
     }
-    #stickKnob {
-      position: absolute;
-      left: 50%; top: 50%;
-      width: 54px; height: 54px;
-      margin: -27px 0 0 -27px;
-      border-radius: 50%;
-      background: rgba(250, 204, 21, 0.85);
-      border: 2px solid #fff;
-      box-shadow: 0 6px 18px rgba(0,0,0,0.45);
+    #moveStick {
+      left: 26px;
+      border-color: rgba(56, 189, 248, 0.55);
+    }
+    #aimStick {
+      right: 26px;
+      border-color: rgba(250, 204, 21, 0.65);
     }
 
-    .touch-action-pad {
+    .stick-ring-guide {
       position: absolute;
-      right: 20px;
-      bottom: 20px;
+      inset: 22px;
+      border-radius: 50%;
+      border: 1px dashed rgba(255, 255, 255, 0.2);
+      pointer-events: none;
+    }
+
+    .stick-pointer {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 18px;
+      height: 18px;
+      margin-left: -9px;
+      transform-origin: 9px 9px;
+      opacity: 0;
+      transition: opacity 0.08s ease;
+      pointer-events: none;
+    }
+    .stick-pointer::before {
+      content: "";
+      position: absolute;
+      left: 3px;
+      top: -46px;
+      border-left: 6px solid transparent;
+      border-right: 6px solid transparent;
+      border-bottom: 12px solid rgba(250, 204, 21, 0.9);
+    }
+
+    .stick-knob {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 58px;
+      height: 58px;
+      margin: -29px 0 0 -29px;
+      border-radius: 50%;
+      border: 3px solid #ffffff;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.55);
+      pointer-events: none;
+    }
+    #moveKnob {
+      background: radial-gradient(circle at 35% 35%, #7dd3fc, #0284c7);
+    }
+    #aimKnob {
+      background: radial-gradient(circle at 35% 35%, #fde047, #eab308);
+    }
+
+    .touch-action-side {
+      position: absolute;
+      right: 184px;
+      bottom: 24px;
       display: grid;
-      grid-template-columns: repeat(2, 74px);
-      gap: 10px;
+      grid-template-columns: repeat(2, 68px);
+      gap: 8px;
       pointer-events: auto;
     }
     .t-btn {
-      height: 58px;
+      height: 52px;
       border-radius: 14px;
       border: 2px solid rgba(255, 255, 255, 0.25);
-      background: rgba(15, 23, 42, 0.72);
+      background: rgba(15, 23, 42, 0.76);
       color: #f8fafc;
-      font-size: 13px;
+      font-size: 11px;
       font-weight: 900;
       letter-spacing: 0.03em;
       display: flex;
@@ -178,25 +220,24 @@
       touch-action: none;
     }
     .t-btn.active {
-      background: rgba(250, 204, 21, 0.9);
+      background: rgba(250, 204, 21, 0.92);
       color: #090d16;
       border-color: #facc15;
     }
-    .t-fire {
+    .t-fire-hold {
       grid-column: span 2;
-      height: 68px;
-      font-size: 17px;
-      background: rgba(239, 68, 68, 0.82);
+      height: 44px;
+      font-size: 12px;
+      background: rgba(239, 68, 68, 0.78);
       border-color: #fca5a5;
     }
-    .t-fire.active { background: #dc2626; color: #fff; }
 
     .touch-top-bar {
       position: absolute;
-      top: 132px;
-      left: 14px;
+      top: 126px;
+      left: 12px;
       display: flex;
-      gap: 8px;
+      gap: 7px;
       flex-wrap: wrap;
       pointer-events: auto;
     }
@@ -204,14 +245,14 @@
       padding: 8px 11px;
       border-radius: 10px;
       border: 1px solid rgba(255,255,255,0.24);
-      background: rgba(15, 23, 42, 0.76);
+      background: rgba(15, 23, 42, 0.78);
       color: #f8fafc;
       font-size: 12px;
       font-weight: 800;
     }
     .t-mini.active { background: #facc15; color: #090d16; }
 
-    /* TAB Scoreboard */
+    /* Scoreboard */
     #scoreboard {
       position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
       width: min(640px, 92vw);
@@ -307,7 +348,7 @@
             <span class="key">TAB</span> Board &nbsp;|&nbsp; <span class="key">1–4</span> Klasse &nbsp;|&nbsp; <span class="key">M</span> Menü
           </div>
         </div>
-        <canvas id="minimap" width="110" height="110"></canvas>
+        <canvas id="minimap" width="104" height="104"></canvas>
       </div>
     </div>
 
@@ -330,29 +371,37 @@
     </div>
   </div>
 
-  <!-- IPAD / TOUCH BILDSCHIRM-TASTEN -->
+  <!-- BRAWL-STARS STYLE DUAL-STICKS & IPAD TASTEN -->
   <div id="touchControls">
-    <div id="lookZone"></div>
-
     <div class="touch-top-bar">
       <button class="t-mini active" data-class="0">1: AR</button>
       <button class="t-mini" data-class="1">2: Sniper</button>
       <button class="t-mini" data-class="2">3: SMG</button>
       <button class="t-mini" data-class="3">4: Shotgun</button>
-      <button class="t-mini" id="tBoardBtn">Scoreboard</button>
+      <button class="t-mini" id="tBoardBtn">Board</button>
       <button class="t-mini" id="tMenuBtn">Menü</button>
     </div>
 
-    <div id="stickZone">
-      <div id="stickKnob"></div>
+    <!-- Links: Bewegungs-Stick -->
+    <div id="moveStick" class="brawl-stick">
+      <div class="stick-ring-guide"></div>
+      <div id="moveKnob" class="stick-knob"></div>
     </div>
 
-    <div class="touch-action-pad">
+    <!-- Mitte-Rechts: Zusatz-Tasten -->
+    <div class="touch-action-side">
       <button class="t-btn" id="tJumpBtn">SPRINGEN</button>
       <button class="t-btn" id="tSlideBtn">SLIDE</button>
       <button class="t-btn" id="tAdsBtn">ZIELEN</button>
       <button class="t-btn" id="tReloadBtn">RELOAD</button>
-      <button class="t-btn t-fire" id="tFireBtn">FEUER</button>
+      <button class="t-btn t-fire-hold" id="tHoldFireBtn">DAUERFEUER</button>
+    </div>
+
+    <!-- Rechts: Brawl-Stars Aim & Schuss-Stick (Loslassen feuert!) -->
+    <div id="aimStick" class="brawl-stick">
+      <div class="stick-ring-guide"></div>
+      <div id="aimPointer" class="stick-pointer"></div>
+      <div id="aimKnob" class="stick-knob"></div>
     </div>
   </div>
 
@@ -375,7 +424,7 @@
     <div class="menu-card">
       <h1>Krunk-Arena 2.0</h1>
       <p style="color:#cbd5e1; font-size:13px; margin-top:4px;">
-        Wähle deinen Namen, Modus, Steuerung (iPad-Touch oder Tastatur/Maus) und deine Klasse.
+        Wähle Namen, Modus, Steuerung (Brawl-Style Sticks auf dem iPad oder PC/Maus) und Klasse.
       </p>
 
       <div class="lobby-row">
@@ -396,7 +445,7 @@
           <div class="sub-label">Steuerung</div>
           <div class="toggle-group">
             <button class="toggle-btn active" id="ctrlAutoBtn">Auto</button>
-            <button class="toggle-btn" id="ctrlTouchBtn">iPad / Touch</button>
+            <button class="toggle-btn" id="ctrlTouchBtn">iPad Sticks</button>
             <button class="toggle-btn" id="ctrlDeskBtn">PC / Maus</button>
           </div>
         </div>
@@ -418,7 +467,6 @@
   <script>
     window.addEventListener('DOMContentLoaded', () => {
       const socket = typeof io !== 'undefined' ? io() : null;
-
       const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
 
       const CLASSES = [
@@ -429,34 +477,16 @@
       ];
 
       const state = {
-        myId: null,
-        myTeam: 'red',
-        gameMode: 'TDM',
-        controlMode: localStorage.getItem('krunk_ctrl') || 'auto', // 'auto' | 'touch' | 'desktop'
-        botCount: 4,
-        playing: false,
-        classIdx: 0,
-        hp: 100,
-        maxHp: 100,
-        ammo: 30,
-        reloading: false,
-        reloadTimer: 0,
-        fireCooldown: 0,
-        ads: false,
-        yaw: 0,
-        pitch: 0,
-        pos: new THREE.Vector3(0, 1.8, 22),
-        vel: new THREE.Vector3(),
-        onGround: true,
-        crouching: false,
-        touchSlide: false,
-        joyX: 0,
-        joyY: 0,
-        keys: {},
-        mouseDown: false,
-        touchFiring: false,
-        serverPlayers: {},
-        serverBots: {}
+        myId: null, myTeam: 'red', gameMode: 'TDM',
+        controlMode: localStorage.getItem('krunk_ctrl') || 'auto',
+        botCount: 4, playing: false, classIdx: 0,
+        hp: 100, maxHp: 100, ammo: 30, reloading: false, reloadTimer: 0, fireCooldown: 0,
+        ads: false, yaw: 0, pitch: 0,
+        pos: new THREE.Vector3(0, 1.8, 22), vel: new THREE.Vector3(),
+        onGround: true, crouching: false, touchSlide: false,
+        joyX: 0, joyY: 0, aimX: 0, aimY: 0, aimActive: false,
+        keys: {}, mouseDown: false, touchHoldFire: false,
+        serverPlayers: {}, serverBots: {}
       };
 
       function shouldShowTouchControls() {
@@ -476,19 +506,12 @@
         document.getElementById('desktopHint').style.display = showTouch ? 'none' : 'block';
       }
 
-      document.getElementById('ctrlAutoBtn').onclick = () => {
-        state.controlMode = 'auto'; localStorage.setItem('krunk_ctrl', 'auto'); applyControlModeUI();
-      };
-      document.getElementById('ctrlTouchBtn').onclick = () => {
-        state.controlMode = 'touch'; localStorage.setItem('krunk_ctrl', 'touch'); applyControlModeUI();
-      };
-      document.getElementById('ctrlDeskBtn').onclick = () => {
-        state.controlMode = 'desktop'; localStorage.setItem('krunk_ctrl', 'desktop'); applyControlModeUI();
-      };
+      document.getElementById('ctrlAutoBtn').onclick = () => { state.controlMode = 'auto'; localStorage.setItem('krunk_ctrl', 'auto'); applyControlModeUI(); };
+      document.getElementById('ctrlTouchBtn').onclick = () => { state.controlMode = 'touch'; localStorage.setItem('krunk_ctrl', 'touch'); applyControlModeUI(); };
+      document.getElementById('ctrlDeskBtn').onclick = () => { state.controlMode = 'desktop'; localStorage.setItem('krunk_ctrl', 'desktop'); applyControlModeUI(); };
 
-      // --- LOBBY UI ---
       const nameInput = document.getElementById('nameInput');
-      nameInput.value = localStorage.getItem('krunk_nick') || 'iPad_Spieler_' + Math.floor(10 + Math.random() * 89);
+      nameInput.value = localStorage.getItem('krunk_nick') || 'Brawl_Spieler_' + Math.floor(10 + Math.random() * 89);
 
       const modeTdmBtn = document.getElementById('modeTdmBtn');
       const modeFfaBtn = document.getElementById('modeFfaBtn');
@@ -504,11 +527,7 @@
 
       modeTdmBtn.onclick = () => { state.gameMode = 'TDM'; updateLobbyButtons(); socket?.emit('setSettings', { mode: 'TDM' }); };
       modeFfaBtn.onclick = () => { state.gameMode = 'FFA'; updateLobbyButtons(); socket?.emit('setSettings', { mode: 'FFA' }); };
-      botSlider.oninput = () => {
-        state.botCount = Number(botSlider.value);
-        botCountLabel.textContent = state.botCount;
-        socket?.emit('setSettings', { botCount: state.botCount });
-      };
+      botSlider.oninput = () => { state.botCount = Number(botSlider.value); botCountLabel.textContent = state.botCount; socket?.emit('setSettings', { botCount: state.botCount }); };
 
       const classGrid = document.getElementById('classGrid');
       function renderClassCards() {
@@ -516,11 +535,7 @@
         CLASSES.forEach(c => {
           const el = document.createElement('div');
           el.className = 'class-card' + (state.classIdx === c.id ? ' selected' : '');
-          el.innerHTML = `
-            <div class="class-name">${c.name}</div>
-            <div class="class-weapon">${c.weapon} • ${c.hp} HP</div>
-            <div class="class-desc">${c.desc}</div>
-          `;
+          el.innerHTML = `<div class="class-name">${c.name}</div><div class="class-weapon">${c.weapon} • ${c.hp} HP</div><div class="class-desc">${c.desc}</div>`;
           el.onclick = () => { state.classIdx = c.id; renderClassCards(); syncTouchClassButtons(); };
           classGrid.appendChild(el);
         });
@@ -578,28 +593,21 @@
       sun.shadow.camera.left = -d; sun.shadow.camera.right = d; sun.shadow.camera.top = d; sun.shadow.camera.bottom = -d;
       scene.add(sun);
 
-      const floor = new THREE.Mesh(
-        new THREE.PlaneGeometry(110, 110),
-        new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.78, metalness: 0.1 })
-      );
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(110, 110), new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.78, metalness: 0.1 }));
       floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
 
       const redPad = new THREE.Mesh(new THREE.PlaneGeometry(24, 16), new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.22 }));
       redPad.rotation.x = -Math.PI / 2; redPad.position.set(-34, 0.03, -38); scene.add(redPad);
-
       const bluePad = new THREE.Mesh(new THREE.PlaneGeometry(24, 16), new THREE.MeshBasicMaterial({ color: 0x3b82f6, transparent: true, opacity: 0.22 }));
       bluePad.rotation.x = -Math.PI / 2; bluePad.position.set(34, 0.03, 38); scene.add(bluePad);
 
-      const colliders = [];
-      const worldMeshes = [];
-
+      const colliders = []; const worldMeshes = [];
       function addBlock(x, y, z, w, h, depth, texOrColor) {
         const mat = typeof texOrColor === 'number'
           ? new THREE.MeshStandardMaterial({ color: texOrColor, roughness: 0.65 })
           : new THREE.MeshStandardMaterial({ map: texOrColor, roughness: 0.65 });
         const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, depth), mat);
-        mesh.position.set(x, y + h / 2, z);
-        mesh.castShadow = true; mesh.receiveShadow = true;
+        mesh.position.set(x, y + h / 2, z); mesh.castShadow = true; mesh.receiveShadow = true;
         scene.add(mesh); worldMeshes.push(mesh);
         colliders.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - depth / 2, maxZ: z + depth / 2, topY: y + h });
       }
@@ -621,8 +629,7 @@
 
       function addRamp(x, z, w, h, length) {
         const ramp = new THREE.Mesh(new THREE.BoxGeometry(w, 0.35, length), new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.6 }));
-        ramp.rotation.x = -Math.atan2(h, length);
-        ramp.position.set(x, h * 0.5, z);
+        ramp.rotation.x = -Math.atan2(h, length); ramp.position.set(x, h * 0.5, z);
         ramp.castShadow = true; ramp.receiveShadow = true;
         scene.add(ramp); worldMeshes.push(ramp);
       }
@@ -630,8 +637,7 @@
       addRamp(0, -8.2, 4.2, 3.2, 6.5);
 
       // --- FIRST-PERSON WAFFE ---
-      const weaponPivot = new THREE.Group();
-      camera.add(weaponPivot);
+      const weaponPivot = new THREE.Group(); camera.add(weaponPivot);
       const darkMetal = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.7, roughness: 0.3 });
       const lightMetal = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.85, roughness: 0.25 });
       const accentMat = new THREE.MeshStandardMaterial({ color: 0x3b82f6, metalness: 0.4, roughness: 0.4 });
@@ -654,7 +660,6 @@
 
       // --- 3D-AVATARE ---
       const avatars = {};
-
       function makeNameSprite(text, team) {
         const c = document.createElement('canvas'); c.width = 256; c.height = 64;
         const ctx = c.getContext('2d');
@@ -673,8 +678,7 @@
         const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.125, 0.05, 0.35), new THREE.MeshLambertMaterial({ color: colorHex })); stripe.position.z = 0.04;
         const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.46, 8), new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.8 })); barrel.rotation.x = Math.PI / 2; barrel.position.set(0, 0.02, -0.48);
         const muzzle = new THREE.Mesh(new THREE.OctahedronGeometry(0.13, 0), new THREE.MeshBasicMaterial({ color: 0xfef08a })); muzzle.position.set(0, 0.02, -0.76); muzzle.visible = false;
-        wGroup.add(body, stripe, barrel, muzzle);
-        wGroup.userData.muzzle = muzzle;
+        wGroup.add(body, stripe, barrel, muzzle); wGroup.userData.muzzle = muzzle;
         return wGroup;
       }
 
@@ -725,7 +729,6 @@
         return av;
       }
 
-      // --- TRACERS, FUNKEN & SOUND ---
       const tracers = []; const particles = [];
       function spawnTracer(startVec, endVec, colorHex = 0xfef08a) {
         const dir = new THREE.Vector3().subVectors(endVec, startVec);
@@ -756,7 +759,6 @@
         } catch (e) {}
       }
 
-      // --- SOCKET EVENTS ---
       if (socket) {
         socket.on('init', ({ id, gameMode, targetBotCount, spawn, team }) => {
           state.myId = id; state.gameMode = gameMode; state.botCount = targetBotCount; state.myTeam = team;
@@ -802,7 +804,6 @@
         });
       }
 
-      // --- MINIMAP & SCOREBOARD ---
       const mapCanvas = document.getElementById('minimap'); const mapCtx = mapCanvas.getContext('2d');
       function drawMinimap() {
         const w = mapCanvas.width, h = mapCanvas.height, scale = w / 106;
@@ -888,7 +889,6 @@
         return false;
       }
 
-      // --- SCHIESSEN ---
       const raycaster = new THREE.Raycaster();
       let hitmarkerTimer = 0, recoilZ = 0;
 
@@ -957,77 +957,100 @@
         }
       }
 
-      // --- JOYSTICK & TOUCH-UMSCHAUEN (IPAD) ---
-      const stickZone = document.getElementById('stickZone');
-      const stickKnob = document.getElementById('stickKnob');
-      let joyTouchId = null;
+      // --- BRAWL-STARS STYLE MOVE-STICK & AIM-STICK ---
+      const moveStick = document.getElementById('moveStick');
+      const moveKnob = document.getElementById('moveKnob');
+      let moveTouchId = null;
 
-      stickZone.addEventListener('touchstart', e => {
-        e.preventDefault();
-        const t = e.changedTouches[0];
-        joyTouchId = t.identifier;
-        updateJoystick(t.clientX, t.clientY);
-      }, { passive: false });
-
-      stickZone.addEventListener('touchmove', e => {
-        e.preventDefault();
-        for (const t of e.changedTouches) {
-          if (t.identifier === joyTouchId) updateJoystick(t.clientX, t.clientY);
-        }
-      }, { passive: false });
-
-      function resetJoystick() {
-        joyTouchId = null; state.joyX = 0; state.joyY = 0;
-        stickKnob.style.transform = 'translate(0px, 0px)';
-      }
-      stickZone.addEventListener('touchend', resetJoystick);
-      stickZone.addEventListener('touchcancel', resetJoystick);
-
-      function updateJoystick(cx, cy) {
-        const rect = stickZone.getBoundingClientRect();
-        const maxR = rect.width * 0.36;
+      function updateMoveStick(cx, cy) {
+        const rect = moveStick.getBoundingClientRect();
+        const maxR = rect.width * 0.34;
         let dx = cx - (rect.left + rect.width / 2);
         let dy = cy - (rect.top + rect.height / 2);
         const dist = Math.hypot(dx, dy);
         if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
-        stickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+        moveKnob.style.transform = `translate(${dx}px, ${dy}px)`;
         state.joyX = dx / maxR;
         state.joyY = -dy / maxR;
       }
 
-      const lookZone = document.getElementById('lookZone');
-      let lookTouchId = null, lastLookX = 0, lastLookY = 0;
-
-      lookZone.addEventListener('touchstart', e => {
+      moveStick.addEventListener('touchstart', e => {
         e.preventDefault();
         const t = e.changedTouches[0];
-        lookTouchId = t.identifier; lastLookX = t.clientX; lastLookY = t.clientY;
+        moveTouchId = t.identifier;
+        updateMoveStick(t.clientX, t.clientY);
       }, { passive: false });
 
-      lookZone.addEventListener('touchmove', e => {
+      moveStick.addEventListener('touchmove', e => {
         e.preventDefault();
-        for (const t of e.changedTouches) {
-          if (t.identifier === lookTouchId) {
-            const dx = t.clientX - lastLookX;
-            const dy = t.clientY - lastLookY;
-            lastLookX = t.clientX; lastLookY = t.clientY;
-            const sens = state.ads ? 0.0032 : 0.0058;
-            state.yaw -= dx * sens;
-            state.pitch = Math.max(-1.45, Math.min(1.45, state.pitch - dy * sens));
-          }
-        }
+        for (const t of e.changedTouches) if (t.identifier === moveTouchId) updateMoveStick(t.clientX, t.clientY);
       }, { passive: false });
 
-      lookZone.addEventListener('touchend', e => {
-        for (const t of e.changedTouches) if (t.identifier === lookTouchId) lookTouchId = null;
-      });
+      function resetMoveStick() {
+        moveTouchId = null; state.joyX = 0; state.joyY = 0;
+        moveKnob.style.transform = 'translate(0px, 0px)';
+      }
+      moveStick.addEventListener('touchend', resetMoveStick);
+      moveStick.addEventListener('touchcancel', resetMoveStick);
 
-      // Touch Action Buttons
-      const tFireBtn = document.getElementById('tFireBtn');
-      tFireBtn.addEventListener('touchstart', e => { e.preventDefault(); state.touchFiring = true; tFireBtn.classList.add('active'); shoot(); }, { passive: false });
-      const stopFire = () => { state.touchFiring = false; tFireBtn.classList.remove('active'); };
-      tFireBtn.addEventListener('touchend', stopFire); tFireBtn.addEventListener('touchcancel', stopFire);
+      const aimStick = document.getElementById('aimStick');
+      const aimKnob = document.getElementById('aimKnob');
+      const aimPointer = document.getElementById('aimPointer');
+      let aimTouchId = null;
 
+      function updateAimStick(cx, cy) {
+        const rect = aimStick.getBoundingClientRect();
+        const maxR = rect.width * 0.34;
+        let dx = cx - (rect.left + rect.width / 2);
+        let dy = cy - (rect.top + rect.height / 2);
+        const dist = Math.hypot(dx, dy);
+        if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
+        aimKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+
+        const normX = dx / maxR;
+        const normY = dy / maxR;
+        state.aimX = normX;
+        state.aimY = normY;
+
+        if (dist > 8) {
+          const angleDeg = (Math.atan2(dy, dx) * 180) / Math.PI + 90;
+          aimPointer.style.opacity = '1';
+          aimPointer.style.transform = `rotate(${angleDeg}deg)`;
+        } else {
+          aimPointer.style.opacity = '0';
+        }
+      }
+
+      aimStick.addEventListener('touchstart', e => {
+        e.preventDefault();
+        const t = e.changedTouches[0];
+        aimTouchId = t.identifier;
+        state.aimActive = true;
+        updateAimStick(t.clientX, t.clientY);
+      }, { passive: false });
+
+      aimStick.addEventListener('touchmove', e => {
+        e.preventDefault();
+        for (const t of e.changedTouches) if (t.identifier === aimTouchId) updateAimStick(t.clientX, t.clientY);
+      }, { passive: false });
+
+      function releaseAimStick() {
+        if (!state.aimActive) return;
+        const pulledEnough = Math.hypot(state.aimX, state.aimY) > 0.25;
+        aimTouchId = null;
+        state.aimActive = false;
+        state.aimX = 0;
+        state.aimY = 0;
+        aimKnob.style.transform = 'translate(0px, 0px)';
+        aimPointer.style.opacity = '0';
+        if (pulledEnough && state.playing) {
+          shoot();
+        }
+      }
+      aimStick.addEventListener('touchend', releaseAimStick);
+      aimStick.addEventListener('touchcancel', releaseAimStick);
+
+      // Zusatz-Buttons
       document.getElementById('tJumpBtn').addEventListener('touchstart', e => { e.preventDefault(); triggerJump(); }, { passive: false });
 
       const tSlideBtn = document.getElementById('tSlideBtn');
@@ -1039,13 +1062,15 @@
         if (state.reloading) return;
         state.ads = !state.ads;
         tAdsBtn.classList.toggle('active', state.ads);
-        if (state.classIdx === 1) {
-          document.getElementById('scopeOverlay').style.display = state.ads ? 'block' : 'none';
-          weaponPivot.visible = !state.ads;
-        }
+        if (state.classIdx === 1) { document.getElementById('scopeOverlay').style.display = state.ads ? 'block' : 'none'; weaponPivot.visible = !state.ads; }
       }, { passive: false });
 
       document.getElementById('tReloadBtn').addEventListener('touchstart', e => { e.preventDefault(); startReload(); }, { passive: false });
+
+      const tHoldFireBtn = document.getElementById('tHoldFireBtn');
+      tHoldFireBtn.addEventListener('touchstart', e => { e.preventDefault(); state.touchHoldFire = true; tHoldFireBtn.classList.add('active'); shoot(); }, { passive: false });
+      const stopHoldFire = () => { state.touchHoldFire = false; tHoldFireBtn.classList.remove('active'); };
+      tHoldFireBtn.addEventListener('touchend', stopHoldFire); tHoldFireBtn.addEventListener('touchcancel', stopHoldFire);
 
       document.querySelectorAll('.t-mini[data-class]').forEach(btn => {
         btn.addEventListener('touchstart', e => { e.preventDefault(); equipClass(Number(btn.dataset.class)); }, { passive: false });
@@ -1061,7 +1086,7 @@
 
       document.getElementById('tMenuBtn').addEventListener('touchstart', e => {
         e.preventDefault();
-        state.playing = false; state.touchFiring = false;
+        state.playing = false; state.touchHoldFire = false; state.aimActive = false;
         document.getElementById('menuOverlay').style.display = 'flex';
         document.getElementById('hud').style.display = 'none';
         document.getElementById('touchControls').style.display = 'none';
@@ -1164,7 +1189,15 @@
         if (state.playing) {
           const cls = CLASSES[state.classIdx];
           if (state.fireCooldown > 0) state.fireCooldown -= dt;
-          if ((state.mouseDown || state.touchFiring) && cls.fireRate < 0.25) shoot();
+
+          // Rechter Aim-Stick dreht Kamera & Pitch wie in Brawl Stars
+          if (state.aimActive && (Math.abs(state.aimX) > 0.08 || Math.abs(state.aimY) > 0.08)) {
+            const turnSpeed = state.ads ? 1.55 : 2.55;
+            state.yaw -= state.aimX * turnSpeed * dt;
+            state.pitch = Math.max(-1.15, Math.min(1.05, state.pitch - state.aimY * 1.35 * dt));
+          }
+
+          if ((state.mouseDown || state.touchHoldFire) && cls.fireRate < 0.25) shoot();
 
           if (state.reloading) {
             state.reloadTimer -= dt; weaponPivot.rotation.x = -0.6;
