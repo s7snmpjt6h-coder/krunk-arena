@@ -15,38 +15,96 @@ const players = {};
 const bots = {};
 
 const SPAWNS_RED = [
-  { x: -38, z: -38 }, { x: -24, z: -42 }, { x: -42, z: -24 }, { x: 0, z: -42 }
+  { x: -38, z: -38 }, { x: -24, z: -42 }, { x: -42, z: -24 }, { x: -12, z: -42 }
 ];
 const SPAWNS_BLUE = [
-  { x: 38, z: 38 }, { x: 24, z: 42 }, { x: 42, z: 24 }, { x: 0, z: 42 }
+  { x: 38, z: 38 }, { x: 24, z: 42 }, { x: 42, z: 24 }, { x: 12, z: 42 }
 ];
-const SPAWNS_ALL = [...SPAWNS_RED, ...SPAWNS_BLUE, { x: -38, z: 38 }, { x: 38, z: -38 }];
+const SPAWNS_ALL = [...SPAWNS_RED, ...SPAWNS_BLUE, { x: -38, z: 38 }, { x: 38, z: -38 }, { x: 0, z: 0 }];
 
 const BOT_NAMES = [
   '[BOT] SniperMax', '[BOT] SlideKing', '[BOT] Shadow', '[BOT] RushB',
   '[BOT] VoxelPro', '[BOT] Turbo', '[BOT] Blitz', '[BOT] Nova'
 ];
 
-const OBSTACLES = [
-  { minX: -5, maxX: 5, minZ: -5, maxZ: 5, topY: 3.2 },
-  { minX: -18, maxX: -14, minZ: -16, maxZ: -12, topY: 3.0 },
-  { minX: 14, maxX: 18, minZ: -16, maxZ: -12, topY: 3.0 },
-  { minX: -18, maxX: -14, minZ: 12, maxZ: 16, topY: 3.0 },
-  { minX: 14, maxX: 18, minZ: 12, maxZ: 16, topY: 3.0 },
-  { minX: -30.5, maxX: -25.5, minZ: -6, maxZ: 6, topY: 4.5 },
-  { minX: 25.5, maxX: 30.5, minZ: -6, maxZ: 6, topY: 4.5 },
-  { minX: -7, maxX: 7, minZ: -30, maxZ: -26, topY: 3.5 },
-  { minX: -7, maxX: 7, minZ: 26, maxZ: 30, topY: 3.5 }
+// --- EINZELNE WÄNDE (MIT TÜREN/EINGÄNGEN IN HÄUSER & HALLEN) ---
+// Format: { minX, maxX, minZ, maxZ, topY }
+const WALLS = [
+  // Außenmauern
+  { minX: -52, maxX: -50, minZ: -52, maxZ: 52, topY: 9 },
+  { minX: 50, maxX: 52, minZ: -52, maxZ: 52, topY: 9 },
+  { minX: -52, maxX: 52, minZ: -52, maxZ: -50, topY: 9 },
+  { minX: -52, maxX: 52, minZ: 50, maxZ: 52, topY: 9 },
+
+  // HAUS NORD-WEST (begehbar, Eingang an der Ost-Seite z zwischen -22 und -18)
+  { minX: -28, maxX: -14, minZ: -26, maxZ: -25.2, topY: 4.5 }, // Nordwand
+  { minX: -28, maxX: -14, minZ: -14.8, maxZ: -14, topY: 4.5 }, // Südwand
+  { minX: -28, maxX: -27.2, minZ: -25.2, maxZ: -14.8, topY: 4.5 }, // Westwand
+  { minX: -14.8, maxX: -14, minZ: -25.2, maxZ: -22, topY: 4.5 }, // Ostwand oben
+  { minX: -14.8, maxX: -14, minZ: -18, maxZ: -14.8, topY: 4.5 }, // Ostwand unten (Türöffnung -22..-18)
+
+  // HAUS SÜD-OST (begehbar, Eingang an der West-Seite z zwischen 18 und 22)
+  { minX: 14, maxX: 28, minZ: 14, maxZ: 14.8, topY: 4.5 }, // Nordwand
+  { minX: 14, maxX: 28, minZ: 25.2, maxZ: 26, topY: 4.5 }, // Südwand
+  { minX: 27.2, maxX: 28, minZ: 14.8, maxZ: 25.2, topY: 4.5 }, // Ostwand
+  { minX: 14, maxX: 14.8, minZ: 14.8, maxZ: 18, topY: 4.5 }, // Westwand oben
+  { minX: 14, maxX: 14.8, minZ: 22, maxZ: 25.2, topY: 4.5 }, // Westwand unten (Türöffnung 18..22)
+
+  // GROSSE HALLE NORD-OST (begehbar, großes Tor im Süden x zwischen -4 und 4)
+  { minX: 12, maxX: 34, minZ: -34, maxZ: -33.1, topY: 6.2 }, // Nordwand
+  { minX: 12, maxX: 12.9, minZ: -33.1, maxZ: -18, topY: 6.2 }, // Westwand
+  { minX: 33.1, maxX: 34, minZ: -33.1, maxZ: -18, topY: 6.2 }, // Ostwand
+  { minX: 12, maxX: 19, minZ: -18.9, maxZ: -18, topY: 6.2 }, // Südwand links
+  { minX: 27, maxX: 34, minZ: -18.9, maxZ: -18, topY: 6.2 }, // Südwand rechts (Tor 19..27)
+
+  // GROSSE HALLE SÜD-WEST (begehbar, großes Tor im Norden x zwischen -27 und -19)
+  { minX: -34, maxX: -12, minZ: 33.1, maxZ: 34, topY: 6.2 }, // Südwand
+  { minX: -34, maxX: -33.1, minZ: 18, maxZ: 33.1, topY: 6.2 }, // Westwand
+  { minX: -12.9, maxX: -12, minZ: 18, maxZ: 33.1, topY: 6.2 }, // Ostwand
+  { minX: -34, maxX: -27, minZ: 18, maxZ: 18.9, topY: 6.2 }, // Nordwand links
+  { minX: -19, maxX: -12, minZ: 18, maxZ: 18.9, topY: 6.2 }, // Nordwand rechts (Tor -27..-19)
+
+  // ZENTRALE DECKUNGSMAUERN (nicht durchlässig für Laufen & Schüsse)
+  { minX: -6, maxX: 6, minZ: -2.2, maxZ: -1.4, topY: 3.4 },
+  { minX: -6, maxX: 6, minZ: 1.4, maxZ: 2.2, topY: 3.4 },
+  { minX: -6, maxX: -5.2, minZ: -2.2, maxZ: 2.2, topY: 3.4 },
+  { minX: 5.2, maxX: 6, minZ: -2.2, maxZ: 2.2, topY: 3.4 }
 ];
 
-function isBlocked(x, z, y = 0) {
-  if (x < -49.5 || x > 49.5 || z < -49.5 || z > 49.5) return true;
-  for (const o of OBSTACLES) {
-    if (x + 0.7 > o.minX && x - 0.7 < o.maxX && z + 0.7 > o.minZ && z - 0.7 < o.maxZ && y < o.topY - 0.35) {
+function isBlocked(x, z, y = 0, radius = 0.65) {
+  for (const w of WALLS) {
+    if (
+      x + radius > w.minX &&
+      x - radius < w.maxX &&
+      z + radius > w.minZ &&
+      z - radius < w.maxZ &&
+      y < w.topY - 0.25
+    ) {
       return true;
     }
   }
   return false;
+}
+
+// Prüft, ob eine Linie zwischen A und B von einer Wand blockiert wird (für Bot-Schüsse!)
+function segmentHitsWall(ax, ay, az, bx, by, bz) {
+  const steps = 24;
+  for (let i = 1; i <= steps; i++) {
+    const t = i / steps;
+    const px = ax + (bx - ax) * t;
+    const py = ay + (by - ay) * t;
+    const pz = az + (bz - az) * t;
+    for (const w of WALLS) {
+      if (
+        px >= w.minX && px <= w.maxX &&
+        pz >= w.minZ && pz <= w.maxZ &&
+        py >= 0 && py <= w.topY
+      ) {
+        return { x: px, y: py, z: pz };
+      }
+    }
+  }
+  return null;
 }
 
 function getBalancedTeam() {
@@ -227,7 +285,7 @@ io.on('connection', (socket) => {
   });
 });
 
-// --- SERVER-TICK (BOT-KI & STATE-SYNC) ---
+// --- SERVER-TICK (BOT-KI MIT WAND-SICHTLINIE & STATE-SYNC) ---
 setInterval(() => {
   const dt = 0.05;
   const allTargets = [...Object.values(players), ...Object.values(bots)];
@@ -268,18 +326,23 @@ setInterval(() => {
 
       bot.shootTimer -= dt;
       if (bot.shootTimer <= 0 && bestDist < 45) {
-        bot.shootTimer = 1.1 + Math.random() * 1.0;
+        bot.shootTimer = 1.15 + Math.random() * 1.0;
 
-        // Sichtbaren Bot-Schuss an alle senden
         const start = { x: bot.x, y: 1.5, z: bot.z };
-        const end = {
-          x: nearest.x + (Math.random() - 0.5) * 1.6,
-          y: 1.4 + (Math.random() - 0.5) * 0.8,
-          z: nearest.z + (Math.random() - 0.5) * 1.6
+        const aimTarget = {
+          x: nearest.x + (Math.random() - 0.5) * 1.4,
+          y: 1.4 + (Math.random() - 0.5) * 0.7,
+          z: nearest.z + (Math.random() - 0.5) * 1.4
         };
+
+        // Prüfen, ob eine Haus-/Hallenwand im Schussweg liegt
+        const wallHit = segmentHitsWall(start.x, start.y, start.z, aimTarget.x, aimTarget.y, aimTarget.z);
+        const end = wallHit || aimTarget;
+
         io.emit('remoteShot', { shooterId: bot.id, start, end, team: bot.team });
 
-        if (Math.random() < 0.46) {
+        // Nur treffen, wenn keine Wand dazwischen ist
+        if (!wallHit && Math.random() < 0.46) {
           nearest.hp -= 12;
           if (nearest.hp <= 0) {
             handleElimination(bot, nearest, false);
