@@ -1,10 +1,9 @@
-
 <!DOCTYPE html>
 <html lang="de">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>KRUNK-ARENA • Team, FFA, Bots & iPad-Swipe</title>
+  <title>KRUNK-ARENA • Geld, Shop, Runden & Multiplayer</title>
   <style>
     * {
       box-sizing: border-box;
@@ -44,6 +43,8 @@
     .red-txt { color: #f87171; }
     .blue-txt { color: #60a5fa; }
     .gold-txt { color: #facc15; }
+    .money-txt { font-size: 22px; font-weight: 900; color: #4ade80; }
+    .timer-txt { font-size: 16px; font-weight: 900; color: #f8fafc; margin-top: 2px; }
     .sub-label { font-size: 11px; text-transform: uppercase; color: #94a3b8; font-weight: 800; letter-spacing: 0.05em; }
 
     #minimap {
@@ -67,12 +68,8 @@
       position: absolute; top: 55%; left: 50%; transform: translateX(-50%);
       background: rgba(11, 17, 30, 0.85);
       border: 1px solid rgba(255, 255, 255, 0.18);
-      border-radius: 8px;
-      padding: 4px 10px;
-      font-size: 12px;
-      font-weight: 800;
-      color: #f8fafc;
-      display: none;
+      border-radius: 8px; padding: 4px 10px; font-size: 12px; font-weight: 800;
+      color: #f8fafc; display: none;
     }
 
     #hitmarker {
@@ -85,10 +82,19 @@
     #hitmarker::after { top: 13px; left: 0; height: 2px; width: 28px; }
 
     #streakBanner {
-      position: absolute; top: 22%; left: 50%; transform: translateX(-50%);
-      font-size: 26px; font-weight: 900; color: #facc15;
+      position: absolute; top: 21%; left: 50%; transform: translateX(-50%);
+      font-size: 25px; font-weight: 900; color: #facc15;
       text-shadow: 0 4px 18px rgba(0, 0, 0, 0.85);
       opacity: 0; transition: opacity 0.2s ease;
+    }
+
+    #roundOverBanner {
+      position: fixed; top: 32%; left: 50%; transform: translate(-50%, -50%);
+      background: rgba(11, 17, 30, 0.95);
+      border: 3px solid #facc15;
+      border-radius: 18px; padding: 22px 30px; text-align: center;
+      display: none; z-index: 24;
+      box-shadow: 0 22px 60px rgba(0,0,0,0.8);
     }
 
     #damageFlash {
@@ -102,10 +108,8 @@
       position: fixed; inset: 0; pointer-events: none; display: none; z-index: 10;
       background: radial-gradient(
         circle at center,
-        transparent 0%,
-        transparent 27%,
-        rgba(4, 7, 13, 0.92) 28.5%,
-        #020408 32%
+        transparent 0%, transparent 27%,
+        rgba(4, 7, 13, 0.92) 28.5%, #020408 32%
       );
     }
     .scope-ring {
@@ -157,15 +161,9 @@
     .speed-badge { font-size: 11px; font-weight: 800; color: #38bdf8; margin-top: 4px; }
 
     /* iPad Swipe + Linker Stick + Verschiebbare Tasten */
-    #touchControls {
-      position: fixed; inset: 0; pointer-events: none; display: none; z-index: 12;
-    }
-    #swipeLookLayer {
-      position: fixed; inset: 0; pointer-events: auto; touch-action: none; z-index: 11;
-    }
-    .draggable-ctrl {
-      position: fixed; pointer-events: auto; touch-action: none; z-index: 14;
-    }
+    #touchControls { position: fixed; inset: 0; pointer-events: none; display: none; z-index: 12; }
+    #swipeLookLayer { position: fixed; inset: 0; pointer-events: auto; touch-action: none; z-index: 11; }
+    .draggable-ctrl { position: fixed; pointer-events: auto; touch-action: none; z-index: 14; }
     .edit-mode-active .draggable-ctrl {
       outline: 2px dashed #facc15;
       box-shadow: 0 0 0 4px rgba(250, 204, 21, 0.25);
@@ -174,7 +172,6 @@
       width: 144px; height: 144px; border-radius: 50%;
       background: radial-gradient(circle, rgba(15, 23, 42, 0.25) 35%, rgba(15, 23, 42, 0.68) 100%);
       border: 3px solid rgba(56, 189, 248, 0.65);
-      box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.55), 0 10px 24px rgba(0, 0, 0, 0.45);
     }
     .stick-ring-guide {
       position: absolute; inset: 22px; border-radius: 50%;
@@ -190,7 +187,7 @@
       position: absolute; left: 50%; top: 50%; width: 56px; height: 56px;
       margin: -28px 0 0 -28px; border-radius: 50%; border: 3px solid #ffffff;
       background: radial-gradient(circle at 35% 35%, #7dd3fc, #0284c7);
-      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.55); pointer-events: none;
+      pointer-events: none;
     }
 
     .t-btn {
@@ -224,12 +221,40 @@
       background: rgba(250, 204, 21, 0.95); color: #090d16;
       padding: 10px 18px; border-radius: 12px; font-size: 13px; font-weight: 900;
       display: none; z-index: 26; pointer-events: auto; gap: 10px; align-items: center;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
     }
     #layoutEditBanner button {
       background: #090d16; color: #facc15; border: none;
       padding: 6px 12px; border-radius: 8px; font-weight: 800; font-size: 12px; cursor: pointer;
     }
+
+    /* SHOP OVERLAY */
+    #shopOverlay {
+      position: fixed; inset: 0;
+      background: rgba(7, 11, 20, 0.92);
+      display: none; align-items: center; justify-content: center;
+      z-index: 28; padding: 16px; overflow-y: auto;
+    }
+    .shop-card {
+      background: #141e30; border: 2px solid rgba(74, 222, 128, 0.45);
+      border-radius: 18px; max-width: 820px; width: 100%; padding: 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+    }
+    .shop-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px; margin: 14px 0 18px;
+    }
+    .shop-item {
+      background: rgba(9, 14, 24, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px; padding: 12px;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
+    }
+    .shop-item.equipped { border-color: #4ade80; background: rgba(74, 222, 128, 0.1); }
+    .shop-btn {
+      background: #22c55e; color: #052e16; border: none;
+      padding: 8px 12px; border-radius: 8px; font-weight: 900; font-size: 12px; cursor: pointer;
+    }
+    .shop-btn:disabled { background: #334155; color: #94a3b8; cursor: not-allowed; }
 
     /* Scoreboard */
     #scoreboard {
@@ -327,11 +352,17 @@
         <div class="sub-label" id="myTeamLabel" style="margin-top:3px;">Dein Team: -</div>
       </div>
 
+      <div class="box" style="text-align:center;">
+        <div class="money-txt" id="moneyDisplay">100 €</div>
+        <div class="timer-txt" id="timerDisplay">03:00</div>
+        <div class="sub-label">Shop: <span class="key">O</span></div>
+      </div>
+
       <div style="display:flex; gap:10px; align-items:flex-start;">
         <div class="box" style="text-align:right;">
           <div class="sub-label" id="classHudName">Triggerman</div>
           <div id="desktopHint" style="font-size:12px; color:#cbd5e1; margin-top:4px;">
-            <span class="key">F</span> Zielfernrohr &nbsp;|&nbsp; <span class="key">TAB</span> Board &nbsp;|&nbsp; <span class="key">M</span> Menü
+            <span class="key">O</span> Shop &nbsp;|&nbsp; <span class="key">F</span> Scope &nbsp;|&nbsp; <span class="key">TAB</span> Board
           </div>
         </div>
         <canvas id="minimap" width="100" height="100"></canvas>
@@ -341,14 +372,14 @@
     <div id="crosshair"></div>
     <div id="targetInfo">Gegner • 100 HP</div>
     <div id="hitmarker"></div>
-    <div id="streakBanner">DOUBLE KILL!</div>
+    <div id="streakBanner">+50 € KILL!</div>
     <div id="killFeed"></div>
 
     <div class="bottom-hud" id="bottomHud">
       <div class="box hp-wrap">
         <div class="hp-num" id="hpText">100 HP</div>
         <div class="hp-bar"><div class="hp-fill" id="hpFill"></div></div>
-        <div class="speed-badge" id="speedText">Tempo: 0 km/h (Slide-Hop: Shift + Space)</div>
+        <div class="speed-badge" id="speedText">Tempo: 0 km/h</div>
       </div>
 
       <div class="box">
@@ -356,6 +387,13 @@
         <div class="ammo-num" id="ammoText">30 / 30</div>
       </div>
     </div>
+  </div>
+
+  <!-- Runden-Ende Banner -->
+  <div id="roundOverBanner">
+    <div class="sub-label" style="color:#facc15;">RUNDE BEENDET</div>
+    <div id="roundOverText" style="font-size:22px; font-weight:900; margin-top:6px;"></div>
+    <div class="sub-label" style="margin-top:8px;">Nächste Runde startet gleich...</div>
   </div>
 
   <!-- iPad Swipe + Linker Stick + Verschiebbare Tasten -->
@@ -367,6 +405,7 @@
       <button class="t-mini" data-class="1">2: Sniper</button>
       <button class="t-mini" data-class="2">3: SMG</button>
       <button class="t-mini" data-class="3">4: Shotgun</button>
+      <button class="t-mini" id="tShopBtn" style="border-color:#4ade80; color:#4ade80;">Shop</button>
       <button class="t-mini" id="tBoardBtn">Board</button>
       <button class="t-mini" id="tEditBtn">Layout</button>
       <button class="t-mini" id="tMenuBtn">Menü</button>
@@ -391,6 +430,31 @@
     <button id="doneLayoutBtn">Fertig</button>
   </div>
 
+  <!-- SHOP -->
+  <div id="shopOverlay">
+    <div class="shop-card">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <h2 style="font-size:24px; color:#4ade80;">Waffen- & Ausrüstungs-Shop</h2>
+          <div style="font-size:12px; color:#94a3b8; margin-top:2px;">
+            Kills = +50 € • Headshot = +75 € • Rundensieg = +120 €
+          </div>
+        </div>
+        <div class="money-txt" id="shopMoneyDisplay">100 €</div>
+      </div>
+
+      <div class="sub-label" style="margin-top:14px; color:#facc15;">Bessere Waffen freischalten & ausrüsten</div>
+      <div class="shop-grid" id="shopWeaponsGrid"></div>
+
+      <div class="sub-label" style="color:#38bdf8;">Upgrades & Heilung</div>
+      <div class="shop-grid" id="shopUpgradesGrid"></div>
+
+      <div style="display:flex; justify-content:flex-end;">
+        <button class="t-mini" id="closeShopBtn" style="padding:10px 18px; font-size:13px;">Zurück ins Spiel [O]</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Scoreboard -->
   <div id="scoreboard">
     <div style="display:flex; justify-content:space-between; align-items:center;">
@@ -410,7 +474,7 @@
     <div class="menu-card">
       <h1>Krunk-Arena</h1>
       <p style="color:#cbd5e1; font-size:13px; margin-top:4px;">
-        Team Rot/Blau oder Jeder gegen Jeden, KI-Bots, begehbare Häuser & Hallen, Zielfernrohr (<span class="key">F</span> / Button) und iPad-Swipe!
+        Sammle durch Kills und Rundensiege Geld, kaufe bessere Waffen & Upgrades im Shop (<span class="key">O</span>) und spiele im Team oder FFA!
       </p>
 
       <div class="lobby-row">
@@ -464,16 +528,31 @@
       const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
 
       const CLASSES = [
-        { id: 0, name: 'Triggerman', weapon: 'Sturmgewehr', hp: 100, speed: 12.8, mag: 30, fireRate: 0.11, damage: 24, pellets: 1, spread: 0.012, reload: 1.25, zoomFov: 36, color: 0x3b82f6, desc: 'Präzises Sturmgewehr mit Zielfernrohr-Zoom & 100 HP.' },
-        { id: 1, name: 'Hunter', weapon: 'Scharfschütze', hp: 75, speed: 13.4, mag: 5, fireRate: 0.85, damage: 95, pellets: 1, spread: 0.0015, reload: 1.5, zoomFov: 16, color: 0xef4444, desc: 'Starkes Langstrecken-Zielfernrohr & 75 HP.' },
+        { id: 0, name: 'Triggerman', weapon: 'Sturmgewehr', hp: 100, speed: 12.8, mag: 30, fireRate: 0.11, damage: 24, pellets: 1, spread: 0.012, reload: 1.25, zoomFov: 36, color: 0x3b82f6, desc: 'Präzises Sturmgewehr mit Zielfernrohr-Zoom.' },
+        { id: 1, name: 'Hunter', weapon: 'Scharfschütze', hp: 75, speed: 13.4, mag: 5, fireRate: 0.85, damage: 95, pellets: 1, spread: 0.0015, reload: 1.5, zoomFov: 16, color: 0xef4444, desc: 'Starkes Langstrecken-Zielfernrohr.' },
         { id: 2, name: 'Run N Gun', weapon: 'Maschinenpistole', hp: 100, speed: 14.8, mag: 36, fireRate: 0.075, damage: 17, pellets: 1, spread: 0.025, reload: 1.05, zoomFov: 44, color: 0x10b981, desc: 'Hohes Tempo und schnelle SMG.' },
         { id: 3, name: 'Vince', weapon: 'Schrotflinte', hp: 95, speed: 13.1, mag: 4, fireRate: 0.65, damage: 16, pellets: 8, spread: 0.07, reload: 1.35, zoomFov: 42, color: 0xf59e0b, desc: '8 Schrotkugeln auf kurze Distanz.' }
+      ];
+
+      // Bessere Waffen im Shop (überschreiben/verstärken die aktive Waffe)
+      const SHOP_WEAPONS = [
+        { id: 'heavy_ar', name: 'Heavy-Carbine MK2', price: 150, damage: 34, fireRate: 0.105, mag: 36, reload: 1.05, pellets: 1, spread: 0.009, zoomFov: 34, color: 0x6366f1, desc: 'Mehr Schaden (34), größeres Magazin (36) & schnelles Nachladen.' },
+        { id: 'hyper_smg', name: 'Hyper-Vector SMG', price: 200, damage: 22, fireRate: 0.058, mag: 45, reload: 0.9, pellets: 1, spread: 0.02, zoomFov: 42, color: 0x14b8a6, desc: 'Extreme Feuerrate mit 45 Schuss für aggressives Rush-Play.' },
+        { id: 'combat_sg', name: 'Striker-12 Shotgun', price: 250, damage: 21, fireRate: 0.52, mag: 8, reload: 1.15, pellets: 8, spread: 0.062, zoomFov: 40, color: 0xf97316, desc: '8 Schrotkugeln à 21 Schaden + 8 Schuss Magazin.' },
+        { id: 'rail_sniper', name: 'Titan-Sniper X9', price: 320, damage: 135, fireRate: 0.72, mag: 7, reload: 1.2, pellets: 1, spread: 0.001, zoomFov: 14, color: 0xe11d48, desc: '135 Schaden pro Schuss, 7 Schuss Magazin & starker Zoom.' }
       ];
 
       const state = {
         myId: null, myTeam: 'red', gameMode: 'TDM',
         controlMode: localStorage.getItem('krunk_ctrl') || 'auto',
-        botCount: 4, playing: false, editLayout: false, classIdx: 0,
+        botCount: 4, playing: false, editLayout: false, shopOpen: false,
+        classIdx: 0,
+        ownedShopWeapons: [],
+        equippedShopWeaponId: null,
+        bonusMaxHp: 0,
+        bonusSpeedMult: 1.0,
+        money: 100,
+        roundTimeLeft: 180,
         hp: 100, maxHp: 100, ammo: 30, reloading: false, reloadTimer: 0, fireCooldown: 0,
         ads: false, yaw: 0, pitch: 0,
         pos: new THREE.Vector3(0, 1.8, 22), vel: new THREE.Vector3(),
@@ -482,6 +561,235 @@
         keys: {}, mouseDown: false, touchFiring: false,
         serverPlayers: {}, serverBots: {}
       };
+
+      function getActiveWeaponStats() {
+        const base = CLASSES[state.classIdx];
+        const upg = SHOP_WEAPONS.find(w => w.id === state.equippedShopWeaponId);
+        if (!upg) {
+          return {
+            weaponName: base.weapon,
+            damage: base.damage,
+            fireRate: base.fireRate,
+            mag: base.mag,
+            reload: base.reload,
+            pellets: base.pellets,
+            spread: base.spread,
+            zoomFov: base.zoomFov,
+            color: base.color
+          };
+        }
+        return {
+          weaponName: upg.name,
+          damage: upg.damage,
+          fireRate: upg.fireRate,
+          mag: upg.mag,
+          reload: upg.reload,
+          pellets: upg.pellets,
+          spread: upg.spread,
+          zoomFov: upg.zoomFov,
+          color: upg.color
+        };
+      }
+
+      function formatTimer(sec) {
+        const s = Math.max(0, Math.floor(sec));
+        const m = String(Math.floor(s / 60)).padStart(2, '0');
+        const rem = String(s % 60).padStart(2, '0');
+        return `${m}:${rem}`;
+      }
+
+      function showNotice(text) {
+        const b = document.getElementById('streakBanner');
+        b.textContent = text;
+        b.style.opacity = '1';
+        clearTimeout(b._t);
+        b._t = setTimeout(() => { b.style.opacity = '0'; }, 1600);
+      }
+
+      // --- SHOP LOGIK ---
+      function renderShop() {
+        document.getElementById('shopMoneyDisplay').textContent = `${state.money} €`;
+        document.getElementById('moneyDisplay').textContent = `${state.money} €`;
+
+        const wGrid = document.getElementById('shopWeaponsGrid');
+        wGrid.innerHTML = '';
+
+        // Option: Standard-Klassenwaffe nutzen
+        const stdCard = document.createElement('div');
+        stdCard.className = 'shop-item' + (!state.equippedShopWeaponId ? ' equipped' : '');
+        stdCard.innerHTML = `
+          <div>
+            <div style="font-weight:800; font-size:14px;">Standard-Waffe (${CLASSES[state.classIdx].weapon})</div>
+            <div style="font-size:11px; color:#94a3b8; margin-top:3px;">Die Basiswaffe deiner gewählten Klasse.</div>
+          </div>
+        `;
+        const stdBtn = document.createElement('button');
+        stdBtn.className = 'shop-btn';
+        stdBtn.textContent = !state.equippedShopWeaponId ? 'Ausgerüstet' : 'Ausrüsten';
+        stdBtn.disabled = !state.equippedShopWeaponId;
+        stdBtn.onclick = () => {
+          state.equippedShopWeaponId = null;
+          const st = getActiveWeaponStats();
+          state.ammo = st.mag; state.reloading = false;
+          updateFirstPersonWeapon(st.color);
+          document.getElementById('weaponName').textContent = st.weaponName;
+          updateHUD(); renderShop();
+        };
+        stdCard.appendChild(stdBtn);
+        wGrid.appendChild(stdCard);
+
+        SHOP_WEAPONS.forEach(w => {
+          const owned = state.ownedShopWeapons.includes(w.id);
+          const equipped = state.equippedShopWeaponId === w.id;
+          const card = document.createElement('div');
+          card.className = 'shop-item' + (equipped ? ' equipped' : '');
+          card.innerHTML = `
+            <div>
+              <div style="font-weight:800; font-size:14px; color:#facc15;">${w.name}</div>
+              <div style="font-size:11px; color:#cbd5e1; margin-top:2px;">Schaden: ${w.damage} • Magazin: ${w.mag}</div>
+              <div style="font-size:11px; color:#94a3b8; margin-top:3px;">${w.desc}</div>
+            </div>
+          `;
+          const btn = document.createElement('button');
+          btn.className = 'shop-btn';
+          if (equipped) {
+            btn.textContent = 'Ausgerüstet';
+            btn.disabled = true;
+          } else if (owned) {
+            btn.textContent = 'Ausrüsten';
+            btn.onclick = () => {
+              state.equippedShopWeaponId = w.id;
+              const st = getActiveWeaponStats();
+              state.ammo = st.mag; state.reloading = false;
+              updateFirstPersonWeapon(st.color);
+              document.getElementById('weaponName').textContent = st.weaponName;
+              updateHUD(); renderShop();
+            };
+          } else {
+            btn.textContent = `Kaufen (${w.price} €)`;
+            btn.disabled = state.money < w.price;
+            btn.onclick = () => {
+              if (state.money >= w.price) {
+                state.money -= w.price;
+                state.ownedShopWeapons.push(w.id);
+                state.equippedShopWeaponId = w.id;
+                const st = getActiveWeaponStats();
+                state.ammo = st.mag; state.reloading = false;
+                updateFirstPersonWeapon(st.color);
+                document.getElementById('weaponName').textContent = st.weaponName;
+                updateHUD(); renderShop();
+                showNotice(`${w.name} gekauft!`);
+              }
+            };
+          }
+          card.appendChild(btn);
+          wGrid.appendChild(card);
+        });
+
+        const uGrid = document.getElementById('shopUpgradesGrid');
+        uGrid.innerHTML = '';
+
+        // 1. Medikit (+45 HP sofort)
+        const healCard = document.createElement('div');
+        healCard.className = 'shop-item';
+        healCard.innerHTML = `
+          <div>
+            <div style="font-weight:800; font-size:14px; color:#4ade80;">Medikit (+45 HP)</div>
+            <div style="font-size:11px; color:#94a3b8; margin-top:3px;">Füllt deine Lebenspunkte sofort wieder auf.</div>
+          </div>
+        `;
+        const healBtn = document.createElement('button');
+        healBtn.className = 'shop-btn';
+        healBtn.textContent = 'Heilen (60 €)';
+        healBtn.disabled = state.money < 60 || state.hp >= state.maxHp;
+        healBtn.onclick = () => {
+          if (state.money >= 60 && state.hp < state.maxHp) {
+            state.money -= 60;
+            state.hp = Math.min(state.maxHp, state.hp + 45);
+            socket?.emit('move', { x: state.pos.x, y: 0, z: state.pos.z, yaw: state.yaw, classIdx: state.classIdx, healTo: state.hp });
+            updateHUD(); renderShop(); showNotice('+45 HP geheilt!');
+          }
+        };
+        healCard.appendChild(healBtn);
+        uGrid.appendChild(healCard);
+
+        // 2. Extra-Panzerung (+25 Max-HP)
+        const armorCard = document.createElement('div');
+        armorCard.className = 'shop-item';
+        armorCard.innerHTML = `
+          <div>
+            <div style="font-weight:800; font-size:14px; color:#60a5fa;">Panzerung (+25 Max-HP)</div>
+            <div style="font-size:11px; color:#94a3b8; margin-top:3px;">Aktuell: +${state.bonusMaxHp} Bonus-HP</div>
+          </div>
+        `;
+        const armorBtn = document.createElement('button');
+        armorBtn.className = 'shop-btn';
+        armorBtn.textContent = 'Kaufen (140 €)';
+        armorBtn.disabled = state.money < 140 || state.bonusMaxHp >= 100;
+        armorBtn.onclick = () => {
+          if (state.money >= 140 && state.bonusMaxHp < 100) {
+            state.money -= 140;
+            state.bonusMaxHp += 25;
+            recalcMaxHp(true);
+            socket?.emit('move', { x: state.pos.x, y: 0, z: state.pos.z, yaw: state.yaw, classIdx: state.classIdx, maxHp: state.maxHp });
+            updateHUD(); renderShop(); showNotice('+25 Max-HP erhalten!');
+          }
+        };
+        armorCard.appendChild(armorBtn);
+        uGrid.appendChild(armorCard);
+
+        // 3. Turbo-Stiefel (+10% Tempo)
+        const speedCard = document.createElement('div');
+        speedCard.className = 'shop-item';
+        speedCard.innerHTML = `
+          <div>
+            <div style="font-weight:800; font-size:14px; color:#38bdf8;">Turbo-Stiefel (+10% Tempo)</div>
+            <div style="font-size:11px; color:#94a3b8; margin-top:3px;">Aktuell: ${Math.round((state.bonusSpeedMult - 1) * 100)}% mehr Tempo</div>
+          </div>
+        `;
+        const speedBtn = document.createElement('button');
+        speedBtn.className = 'shop-btn';
+        speedBtn.textContent = 'Kaufen (130 €)';
+        speedBtn.disabled = state.money < 130 || state.bonusSpeedMult >= 1.4;
+        speedBtn.onclick = () => {
+          if (state.money >= 130 && state.bonusSpeedMult < 1.4) {
+            state.money -= 130;
+            state.bonusSpeedMult = Number((state.bonusSpeedMult + 0.1).toFixed(2));
+            renderShop(); showNotice('+10% Lauftempo!');
+          }
+        };
+        speedCard.appendChild(speedBtn);
+        uGrid.appendChild(speedCard);
+      }
+
+      function toggleShop(force) {
+        if (!state.playing) return;
+        state.shopOpen = typeof force === 'boolean' ? force : !state.shopOpen;
+        const el = document.getElementById('shopOverlay');
+        if (state.shopOpen) {
+          setAdsState(false);
+          state.touchFiring = false;
+          document.getElementById('tFireBtn').classList.remove('active');
+          renderShop();
+          el.style.display = 'flex';
+          if (document.pointerLockElement) document.exitPointerLock();
+        } else {
+          el.style.display = 'none';
+          if (!shouldShowTouchControls() && !state.editLayout) canvas.requestPointerLock?.();
+        }
+      }
+
+      document.getElementById('closeShopBtn').onclick = () => toggleShop(false);
+      document.getElementById('tShopBtn').addEventListener('touchstart', e => {
+        e.preventDefault(); e.stopPropagation(); toggleShop();
+      }, { passive: false });
+
+      function recalcMaxHp(refill = false) {
+        const baseHp = CLASSES[state.classIdx].hp;
+        state.maxHp = baseHp + state.bonusMaxHp;
+        if (refill) state.hp = state.maxHp;
+        else state.hp = Math.min(state.hp, state.maxHp);
+      }
 
       function setAdsState(active) {
         if (state.reloading && active) return;
@@ -492,6 +800,7 @@
         weaponPivot.visible = !state.ads;
       }
 
+      // --- VERSCHIEBBARES IPAD-LAYOUT ---
       function getDefaultPositions() {
         const w = window.innerWidth, h = window.innerHeight;
         return {
@@ -710,13 +1019,11 @@
         roof.position.set(cx, y, cz); roof.castShadow = true; scene.add(roof);
       }
 
-      // Außenmauern
       addWallBox(-52, -50, -52, 52, 9, hallWallTex);
       addWallBox(50, 52, -52, 52, 9, hallWallTex);
       addWallBox(-52, 52, -52, -50, 9, hallWallTex);
       addWallBox(-52, 52, 50, 52, 9, hallWallTex);
 
-      // Begehbares Haus Nord-West
       addWallBox(-28, -14, -26, -25.2, 4.5, houseWallTex);
       addWallBox(-28, -14, -14.8, -14, 4.5, houseWallTex);
       addWallBox(-28, -27.2, -25.2, -14.8, 4.5, houseWallTex);
@@ -725,7 +1032,6 @@
       addRoof(-21, -20, 14.6, 12.6, 4.65, 0x7f1d1d);
       addWallBox(-25.5, -23.5, -22, -20, 1.3, coverTex);
 
-      // Begehbares Haus Süd-Ost
       addWallBox(14, 28, 14, 14.8, 4.5, houseWallTex);
       addWallBox(14, 28, 25.2, 26, 4.5, houseWallTex);
       addWallBox(27.2, 28, 14.8, 25.2, 4.5, houseWallTex);
@@ -734,7 +1040,6 @@
       addRoof(21, 20, 14.6, 12.6, 4.65, 0x1e3a8a);
       addWallBox(23.5, 25.5, 20, 22, 1.3, coverTex);
 
-      // Begehbare Große Halle Nord-Ost
       addWallBox(12, 34, -34, -33.1, 6.2, hallWallTex);
       addWallBox(12, 12.9, -33.1, -18, 6.2, hallWallTex);
       addWallBox(33.1, 34, -33.1, -18, 6.2, hallWallTex);
@@ -744,7 +1049,6 @@
       addWallBox(17, 19.2, -28, -25.8, 2.2, coverTex);
       addWallBox(26.8, 29, -28, -25.8, 2.2, coverTex);
 
-      // Begehbare Große Halle Süd-West
       addWallBox(-34, -12, 33.1, 34, 6.2, hallWallTex);
       addWallBox(-34, -33.1, 18, 33.1, 6.2, hallWallTex);
       addWallBox(-12.9, -12, 18, 33.1, 6.2, hallWallTex);
@@ -754,7 +1058,6 @@
       addWallBox(-29, -26.8, 25.8, 28, 2.2, coverTex);
       addWallBox(-19.2, -17, 25.8, 28, 2.2, coverTex);
 
-      // Zentrale Deckungsmauern
       addWallBox(-6, 6, -2.2, -1.4, 3.4, hallWallTex);
       addWallBox(-6, 6, 1.4, 2.2, 3.4, hallWallTex);
       addWallBox(-6, -5.2, -2.2, 2.2, 3.4, hallWallTex);
@@ -775,11 +1078,11 @@
       const muzzleFlash = new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 0), new THREE.MeshBasicMaterial({ color: 0xfef08a })); muzzleFlash.position.set(0.25, -0.19, -1.14); muzzleFlash.visible = false;
       weaponPivot.add(gunReceiver, gunHandguard, gunBarrel, gunMag, gunScope, rightGlove, muzzleFlash);
 
-      function updateFirstPersonWeapon(idx) {
-        accentMat.color.setHex(CLASSES[idx].color);
-        gunBarrel.scale.set(1, idx === 1 ? 1.55 : (idx === 2 ? 0.65 : 1.0), 1);
-        gunScope.visible = idx === 0 || idx === 1;
-        gunMag.visible = idx !== 3;
+      function updateFirstPersonWeapon(colorHex) {
+        accentMat.color.setHex(colorHex);
+        gunBarrel.scale.set(1, state.classIdx === 1 ? 1.55 : (state.classIdx === 2 ? 0.65 : 1.0), 1);
+        gunScope.visible = state.classIdx === 0 || state.classIdx === 1;
+        gunMag.visible = state.classIdx !== 3;
       }
 
       // 3D-Avatare
@@ -885,9 +1188,25 @@
       }
 
       if (socket) {
-        socket.on('init', ({ id, gameMode, targetBotCount, spawn, team }) => {
+        socket.on('init', ({ id, gameMode, targetBotCount, spawn, team, money, roundTimeLeft }) => {
           state.myId = id; state.gameMode = gameMode; state.botCount = targetBotCount; state.myTeam = team;
-          state.pos.set(spawn.x, 1.8, spawn.z); updateLobbyButtons(); updateHUD();
+          if (typeof money === 'number') state.money = money;
+          if (typeof roundTimeLeft === 'number') state.roundTimeLeft = roundTimeLeft;
+          state.pos.set(spawn.x, 1.8, spawn.z);
+          updateLobbyButtons(); updateHUD();
+        });
+        socket.on('moneyUpdate', ({ money, delta, reason }) => {
+          state.money = money;
+          updateHUD();
+          if (state.shopOpen) renderShop();
+          if (delta > 0) showNotice(`+${delta} € (${reason})`);
+        });
+        socket.on('roundOver', ({ summary }) => {
+          document.getElementById('roundOverText').textContent = summary;
+          document.getElementById('roundOverBanner').style.display = 'block';
+        });
+        socket.on('roundResetBanner', () => {
+          document.getElementById('roundOverBanner').style.display = 'none';
         });
         socket.on('settingsUpdated', ({ gameMode, targetBotCount }) => {
           state.gameMode = gameMode; state.botCount = targetBotCount; updateLobbyButtons();
@@ -900,9 +1219,19 @@
           const av = avatars[shooterId];
           if (av) { av.muzzleTimer = 0.07; av.thirdWeapon.userData.muzzle.visible = true; }
         });
-        socket.on('state', ({ players, bots, gameMode }) => {
+        socket.on('state', ({ players, bots, gameMode, roundTimeLeft }) => {
           state.serverPlayers = players; state.serverBots = bots; state.gameMode = gameMode;
-          if (players[state.myId]) state.myTeam = players[state.myId].team;
+          if (typeof roundTimeLeft === 'number') {
+            state.roundTimeLeft = roundTimeLeft;
+            document.getElementById('timerDisplay').textContent = formatTimer(roundTimeLeft);
+          }
+          if (players[state.myId]) {
+            state.myTeam = players[state.myId].team;
+            if (typeof players[state.myId].money === 'number') {
+              state.money = players[state.myId].money;
+              document.getElementById('moneyDisplay').textContent = `${state.money} €`;
+            }
+          }
           const activeIds = new Set();
           Object.values(players).forEach(p => { if (p.id !== state.myId) { activeIds.add(p.id); getOrCreateAvatar(p); } });
           Object.values(bots).forEach(b => { activeIds.add(b.id); getOrCreateAvatar(b); });
@@ -915,19 +1244,18 @@
           updateHUD();
         });
         socket.on('respawn', ({ spawn, hp }) => {
-          state.pos.set(spawn.x, 1.8, spawn.z); state.vel.set(0, 0, 0); state.hp = hp; state.ammo = CLASSES[state.classIdx].mag; updateHUD();
+          state.pos.set(spawn.x, 1.8, spawn.z); state.vel.set(0, 0, 0);
+          recalcMaxHp(true);
+          if (typeof hp === 'number' && hp > state.maxHp) state.hp = hp;
+          state.ammo = getActiveWeaponStats().mag;
+          updateHUD();
         });
-        socket.on('killFeed', ({ killer, victim, headshot, killerTeam, streak }) => {
+        socket.on('killFeed', ({ killer, victim, headshot, killerTeam }) => {
           const feed = document.getElementById('killFeed');
           const el = document.createElement('div'); el.className = 'kill-entry';
           el.style.borderLeftColor = killerTeam === 'red' ? '#f87171' : (killerTeam === 'blue' ? '#60a5fa' : '#facc15');
           el.textContent = `${killer} ${headshot ? '🎯 ' : '🔫 '} ${victim}`;
           feed.prepend(el); setTimeout(() => el.remove(), 3800);
-          if (state.serverPlayers[state.myId] && killer === state.serverPlayers[state.myId].name && streak >= 2) {
-            const b = document.getElementById('streakBanner');
-            b.textContent = streak === 2 ? 'DOUBLE KILL!' : (streak === 3 ? 'TRIPLE KILL!' : `${streak}x STREAK!`);
-            b.style.opacity = '1'; clearTimeout(b._t); b._t = setTimeout(() => { b.style.opacity = '0'; }, 1500);
-          }
         });
       }
 
@@ -986,19 +1314,23 @@
       }
 
       function equipClass(idx) {
-        state.classIdx = idx; const cls = CLASSES[idx];
-        state.maxHp = cls.hp; state.hp = cls.hp; state.ammo = cls.mag; state.reloading = false;
-        updateFirstPersonWeapon(idx); syncTouchClassButtons();
-        document.getElementById('classHudName').textContent = cls.name;
-        document.getElementById('weaponName').textContent = cls.weapon;
+        state.classIdx = idx;
+        recalcMaxHp(true);
+        const st = getActiveWeaponStats();
+        state.ammo = st.mag; state.reloading = false;
+        updateFirstPersonWeapon(st.color); syncTouchClassButtons();
+        document.getElementById('classHudName').textContent = CLASSES[idx].name;
+        document.getElementById('weaponName').textContent = st.weaponName;
         updateHUD();
       }
 
       function updateHUD() {
-        const cls = CLASSES[state.classIdx];
-        document.getElementById('hpText').textContent = Math.max(0, Math.ceil(state.hp)) + ' HP';
-        document.getElementById('hpFill').style.width = Math.max(0, (state.hp / state.maxHp) * 100) + '%';
-        document.getElementById('ammoText').textContent = state.reloading ? 'LÄDT...' : `${state.ammo} / ${cls.mag}`;
+        const st = getActiveWeaponStats();
+        document.getElementById('hpText').textContent = `${Math.max(0, Math.ceil(state.hp))} / ${state.maxHp} HP`;
+        document.getElementById('hpFill').style.width = `${Math.max(0, (state.hp / state.maxHp) * 100)}%`;
+        document.getElementById('ammoText').textContent = state.reloading ? 'LÄDT...' : `${state.ammo} / ${st.mag}`;
+        document.getElementById('moneyDisplay').textContent = `${state.money} €`;
+        document.getElementById('timerDisplay').textContent = formatTimer(state.roundTimeLeft);
       }
 
       function checkObstacle(x, z, radius = 0.55) {
@@ -1013,7 +1345,7 @@
 
       function updateTargetHoverInfo() {
         const infoEl = document.getElementById('targetInfo');
-        if (!state.playing || state.editLayout) { infoEl.style.display = 'none'; return; }
+        if (!state.playing || state.editLayout || state.shopOpen) { infoEl.style.display = 'none'; return; }
         const enemyMeshes = [];
         Object.values(avatars).forEach(av => enemyMeshes.push(av.head, av.torso));
         if (enemyMeshes.length === 0) { infoEl.style.display = 'none'; return; }
@@ -1040,13 +1372,14 @@
       }
 
       function shoot() {
-        const cls = CLASSES[state.classIdx];
+        if (state.shopOpen) return;
+        const st = getActiveWeaponStats();
         if (state.reloading || state.fireCooldown > 0) return;
         if (state.ammo <= 0) { startReload(); return; }
 
-        state.ammo--; state.fireCooldown = cls.fireRate; recoilZ = 0.15;
+        state.ammo--; state.fireCooldown = st.fireRate; recoilZ = 0.15;
         muzzleFlash.visible = true; setTimeout(() => { muzzleFlash.visible = false; }, 45);
-        playSound(cls.id === 1 ? 140 : 240, 42, 0.11, 'sawtooth', 0.08);
+        playSound(state.classIdx === 1 ? 140 : 240, 42, 0.11, 'sawtooth', 0.08);
 
         const muzzleWorld = new THREE.Vector3(); muzzleFlash.getWorldPosition(muzzleWorld);
         const enemyMeshes = [];
@@ -1054,8 +1387,8 @@
         const allRayTargets = [...worldMeshes, ...enemyMeshes];
 
         let lastEndPoint = null;
-        for (let p = 0; p < cls.pellets; p++) {
-          const spreadFactor = state.ads ? cls.spread * 0.2 : cls.spread;
+        for (let p = 0; p < st.pellets; p++) {
+          const spreadFactor = state.ads ? st.spread * 0.2 : st.spread;
           raycaster.setFromCamera(new THREE.Vector2((Math.random() - 0.5) * spreadFactor, (Math.random() - 0.5) * spreadFactor), camera);
           const hits = raycaster.intersectObjects(allRayTargets, false);
           if (hits.length > 0) {
@@ -1073,7 +1406,7 @@
                 const [targetId, av] = entry;
                 if (state.gameMode === 'TDM' && av.team === state.myTeam) continue;
                 const isHeadshot = av.head === enemyHit.object;
-                const dmg = isHeadshot ? Math.round(cls.damage * 1.55) : cls.damage;
+                const dmg = isHeadshot ? Math.round(st.damage * 1.55) : st.damage;
                 av.hp = Math.max(0, av.hp - dmg);
                 spawnSparks(enemyHit.point, isHeadshot ? 0xfacc15 : 0xef4444, 7);
                 hitmarkerTimer = 0.14; document.getElementById('hitmarker').style.opacity = '1';
@@ -1099,9 +1432,9 @@
       }
 
       function startReload() {
-        const cls = CLASSES[state.classIdx];
-        if (state.reloading || state.ammo === cls.mag) return;
-        state.reloading = true; state.reloadTimer = cls.reload; setAdsState(false);
+        const st = getActiveWeaponStats();
+        if (state.reloading || state.ammo === st.mag) return;
+        state.reloading = true; state.reloadTimer = st.reload; setAdsState(false);
         updateHUD();
       }
 
@@ -1132,14 +1465,14 @@
       }
 
       moveStick.addEventListener('touchstart', e => {
-        if (state.editLayout) return;
+        if (state.editLayout || state.shopOpen) return;
         e.preventDefault(); e.stopPropagation();
         const t = e.changedTouches[0]; moveTouchId = t.identifier;
         updateMoveStick(t.clientX, t.clientY);
       }, { passive: false });
 
       moveStick.addEventListener('touchmove', e => {
-        if (state.editLayout) return;
+        if (state.editLayout || state.shopOpen) return;
         e.preventDefault(); e.stopPropagation();
         for (const t of e.changedTouches) if (t.identifier === moveTouchId) updateMoveStick(t.clientX, t.clientY);
       }, { passive: false });
@@ -1155,26 +1488,23 @@
       let swipeLookId = null, lastSwipeX = 0, lastSwipeY = 0;
 
       swipeLookLayer.addEventListener('touchstart', e => {
-        if (state.editLayout || !state.playing) return;
+        if (state.editLayout || state.shopOpen || !state.playing) return;
         e.preventDefault();
         for (const t of e.changedTouches) {
           if (t.identifier !== moveTouchId && swipeLookId === null) {
-            swipeLookId = t.identifier;
-            lastSwipeX = t.clientX;
-            lastSwipeY = t.clientY;
+            swipeLookId = t.identifier; lastSwipeX = t.clientX; lastSwipeY = t.clientY;
           }
         }
       }, { passive: false });
 
       swipeLookLayer.addEventListener('touchmove', e => {
-        if (state.editLayout || swipeLookId === null) return;
+        if (state.editLayout || state.shopOpen || swipeLookId === null) return;
         e.preventDefault();
         for (const t of e.changedTouches) {
           if (t.identifier === swipeLookId) {
             const dx = t.clientX - lastSwipeX;
             const dy = t.clientY - lastSwipeY;
-            lastSwipeX = t.clientX;
-            lastSwipeY = t.clientY;
+            lastSwipeX = t.clientX; lastSwipeY = t.clientY;
             const sens = state.ads ? 0.0022 : 0.0046;
             state.yaw -= dx * sens;
             state.pitch = Math.max(-1.45, Math.min(1.45, state.pitch - dy * sens));
@@ -1190,7 +1520,7 @@
 
       const tFireBtn = document.getElementById('tFireBtn');
       tFireBtn.addEventListener('touchstart', e => {
-        if (state.editLayout) return;
+        if (state.editLayout || state.shopOpen) return;
         e.preventDefault(); e.stopPropagation();
         state.touchFiring = true; tFireBtn.classList.add('active'); shoot();
       }, { passive: false });
@@ -1202,24 +1532,24 @@
       tFireBtn.addEventListener('touchend', stopFire); tFireBtn.addEventListener('touchcancel', stopFire);
 
       document.getElementById('tAdsBtn').addEventListener('touchstart', e => {
-        if (state.editLayout) return;
+        if (state.editLayout || state.shopOpen) return;
         e.preventDefault(); e.stopPropagation(); setAdsState(!state.ads);
       }, { passive: false });
 
       document.getElementById('tJumpBtn').addEventListener('touchstart', e => {
-        if (state.editLayout) return;
+        if (state.editLayout || state.shopOpen) return;
         e.preventDefault(); e.stopPropagation(); triggerJump();
       }, { passive: false });
 
       const tSlideBtn = document.getElementById('tSlideBtn');
       tSlideBtn.addEventListener('touchstart', e => {
-        if (state.editLayout) return;
+        if (state.editLayout || state.shopOpen) return;
         e.preventDefault(); e.stopPropagation();
         state.touchSlide = !state.touchSlide; tSlideBtn.classList.toggle('active', state.touchSlide);
       }, { passive: false });
 
       document.getElementById('tReloadBtn').addEventListener('touchstart', e => {
-        if (state.editLayout) return;
+        if (state.editLayout || state.shopOpen) return;
         e.preventDefault(); e.stopPropagation(); startReload();
       }, { passive: false });
 
@@ -1237,7 +1567,7 @@
 
       document.getElementById('tMenuBtn').addEventListener('touchstart', e => {
         e.preventDefault(); e.stopPropagation();
-        setLayoutEditMode(false); setAdsState(false);
+        setLayoutEditMode(false); setAdsState(false); toggleShop(false);
         state.playing = false; state.touchFiring = false;
         document.getElementById('menuOverlay').style.display = 'flex';
         document.getElementById('hud').style.display = 'none';
@@ -1252,7 +1582,7 @@
         document.getElementById('hud').style.display = 'block';
         applyControlModeUI();
         equipClass(state.classIdx);
-        socket?.emit('join', { name: nick, classIdx: state.classIdx });
+        socket?.emit('join', { name: nick, classIdx: state.classIdx, maxHp: state.maxHp });
         if (openLayoutEditor) setLayoutEditMode(true);
         else if (!shouldShowTouchControls()) canvas.requestPointerLock?.();
       }
@@ -1260,18 +1590,18 @@
       document.getElementById('playBtn').onclick = () => startSession(false);
 
       canvas.addEventListener('click', () => {
-        if (state.playing && !shouldShowTouchControls() && document.pointerLockElement !== canvas) canvas.requestPointerLock?.();
+        if (state.playing && !state.shopOpen && !shouldShowTouchControls() && document.pointerLockElement !== canvas) canvas.requestPointerLock?.();
       });
 
       window.addEventListener('mousemove', e => {
-        if (!state.playing || document.pointerLockElement !== canvas) return;
+        if (!state.playing || state.shopOpen || document.pointerLockElement !== canvas) return;
         const sens = state.ads ? 0.001 : 0.0022;
         state.yaw -= e.movementX * sens;
         state.pitch = Math.max(-1.45, Math.min(1.45, state.pitch - e.movementY * sens));
       });
 
       window.addEventListener('mousedown', e => {
-        if (!state.playing || shouldShowTouchControls()) return;
+        if (!state.playing || state.shopOpen || shouldShowTouchControls()) return;
         if (e.button === 0) { state.mouseDown = true; shoot(); }
         if (e.button === 2) setAdsState(true);
       });
@@ -1287,6 +1617,8 @@
         state.keys[e.code] = true;
         if (e.code === 'Tab') { e.preventDefault(); if (state.playing) document.getElementById('scoreboard').style.display = 'block'; }
         if (!state.playing) return;
+        if (e.code === 'KeyO') toggleShop();
+        if (state.shopOpen) return;
         if (e.code === 'KeyF') setAdsState(!state.ads);
         if (e.code === 'KeyR') startReload();
         if (e.code === 'Digit1') equipClass(0);
@@ -1294,7 +1626,7 @@
         if (e.code === 'Digit3') equipClass(2);
         if (e.code === 'Digit4') equipClass(3);
         if (e.code === 'KeyM') {
-          state.playing = false; setLayoutEditMode(false); setAdsState(false);
+          state.playing = false; setLayoutEditMode(false); setAdsState(false); toggleShop(false);
           document.getElementById('menuOverlay').style.display = 'flex';
           document.getElementById('hud').style.display = 'none';
           document.getElementById('touchControls').style.display = 'none';
@@ -1336,15 +1668,16 @@
           if (pt.life <= 0) { scene.remove(pt.mesh); particles.splice(i, 1); }
         }
 
-        if (state.playing) {
+        if (state.playing && !state.shopOpen) {
           const cls = CLASSES[state.classIdx];
+          const st = getActiveWeaponStats();
           if (state.fireCooldown > 0) state.fireCooldown -= dt;
 
-          if (!state.editLayout && (state.mouseDown || state.touchFiring) && cls.fireRate < 0.25) shoot();
+          if (!state.editLayout && (state.mouseDown || state.touchFiring) && st.fireRate < 0.25) shoot();
 
           if (state.reloading) {
             state.reloadTimer -= dt; weaponPivot.rotation.x = -0.6;
-            if (state.reloadTimer <= 0) { state.reloading = false; state.ammo = cls.mag; weaponPivot.rotation.x = 0; updateHUD(); }
+            if (state.reloadTimer <= 0) { state.reloading = false; state.ammo = st.mag; weaponPivot.rotation.x = 0; updateHUD(); }
           }
           if (hitmarkerTimer > 0) { hitmarkerTimer -= dt; if (hitmarkerTimer <= 0) document.getElementById('hitmarker').style.opacity = '0'; }
 
@@ -1362,7 +1695,7 @@
           const wishDir = new THREE.Vector3().addScaledVector(forward, moveF).addScaledVector(right, moveR);
           if (wishDir.length() > 1) wishDir.normalize();
 
-          const maxSpeed = cls.speed * (state.ads ? 0.62 : 1.0);
+          const maxSpeed = cls.speed * state.bonusSpeedMult * (state.ads ? 0.62 : 1.0);
           if (state.onGround) {
             const friction = state.crouching ? 2.2 : 10.0;
             state.vel.x -= state.vel.x * friction * dt; state.vel.z -= state.vel.z * friction * dt;
@@ -1376,7 +1709,7 @@
           }
 
           const horizSpeed = Math.hypot(state.vel.x, state.vel.z);
-          if (horizSpeed > 26) { state.vel.x = (state.vel.x / horizSpeed) * 26; state.vel.z = (state.vel.z / horizSpeed) * 26; }
+          if (horizSpeed > 32) { state.vel.x = (state.vel.x / horizSpeed) * 32; state.vel.z = (state.vel.z / horizSpeed) * 32; }
           state.vel.y -= 21 * dt;
 
           const nextX = state.pos.x + state.vel.x * dt;
@@ -1395,7 +1728,7 @@
           camera.rotation.y = state.yaw + scopeSwayX;
           camera.rotation.x = state.pitch + scopeSwayY;
 
-          const baseFov = state.ads ? cls.zoomFov : 82 + Math.min(18, horizSpeed * 0.7);
+          const baseFov = state.ads ? st.zoomFov : 82 + Math.min(18, horizSpeed * 0.7);
           camera.fov += (baseFov - camera.fov) * 12 * dt;
           camera.updateProjectionMatrix();
 
@@ -1407,14 +1740,14 @@
           weaponPivot.position.z = recoilZ;
 
           updateTargetHoverInfo();
-          document.getElementById('speedText').textContent = `Tempo: ${Math.round(horizSpeed * 3.6)} km/h (Slide-Hop: Shift + Space)`;
+          document.getElementById('speedText').textContent = `Tempo: ${Math.round(horizSpeed * 3.6)} km/h`;
 
           netTimer += dt;
           if (netTimer >= 0.05) {
             netTimer = 0; drawMinimap();
-            socket?.emit('move', { x: state.pos.x, y: Math.max(0, state.pos.y - eyeHeightOffset), z: state.pos.z, yaw: state.yaw, classIdx: state.classIdx });
+            socket?.emit('move', { x: state.pos.x, y: Math.max(0, state.pos.y - eyeHeightOffset), z: state.pos.z, yaw: state.yaw, classIdx: state.classIdx, maxHp: state.maxHp });
           }
-        } else {
+        } else if (!state.playing) {
           const t = now * 0.0003;
           camera.position.set(Math.sin(t) * 34, 16, Math.cos(t) * 34); camera.lookAt(0, 2, 0);
         }
