@@ -10,6 +10,10 @@ app.use(express.static(__dirname));
 
 let gameMode = 'TDM'; // 'TDM' | 'FFA'
 let targetBotCount = 4;
+const ROUND_DURATION_SEC = 180; // 3 Minuten pro Runde
+let roundTimeLeft = ROUND_DURATION_SEC;
+let roundEnded = false;
+let roundSummaryText = '';
 
 const players = {};
 const bots = {};
@@ -34,28 +38,28 @@ const WALLS = [
   { minX: -52, maxX: 52, minZ: -52, maxZ: -50, topY: 9 },
   { minX: -52, maxX: 52, minZ: 50, maxZ: 52, topY: 9 },
 
-  // Begehbares Haus Nord-West (Eingang Ost z: -22..-18)
+  // Begehbares Haus Nord-West
   { minX: -28, maxX: -14, minZ: -26, maxZ: -25.2, topY: 4.5 },
   { minX: -28, maxX: -14, minZ: -14.8, maxZ: -14, topY: 4.5 },
   { minX: -28, maxX: -27.2, minZ: -25.2, maxZ: -14.8, topY: 4.5 },
   { minX: -14.8, maxX: -14, minZ: -25.2, maxZ: -22, topY: 4.5 },
   { minX: -14.8, maxX: -14, minZ: -18, maxZ: -14.8, topY: 4.5 },
 
-  // Begehbares Haus Süd-Ost (Eingang West z: 18..22)
+  // Begehbares Haus Süd-Ost
   { minX: 14, maxX: 28, minZ: 14, maxZ: 14.8, topY: 4.5 },
   { minX: 14, maxX: 28, minZ: 25.2, maxZ: 26, topY: 4.5 },
   { minX: 27.2, maxX: 28, minZ: 14.8, maxZ: 25.2, topY: 4.5 },
   { minX: 14, maxX: 14.8, minZ: 14.8, maxZ: 18, topY: 4.5 },
   { minX: 14, maxX: 14.8, minZ: 22, maxZ: 25.2, topY: 4.5 },
 
-  // Begehbare Große Halle Nord-Ost (Tor Süd x: 19..27)
+  // Begehbare Große Halle Nord-Ost
   { minX: 12, maxX: 34, minZ: -34, maxZ: -33.1, topY: 6.2 },
   { minX: 12, maxX: 12.9, minZ: -33.1, maxZ: -18, topY: 6.2 },
   { minX: 33.1, maxX: 34, minZ: -33.1, maxZ: -18, topY: 6.2 },
   { minX: 12, maxX: 19, minZ: -18.9, maxZ: -18, topY: 6.2 },
   { minX: 27, maxX: 34, minZ: -18.9, maxZ: -18, topY: 6.2 },
 
-  // Begehbare Große Halle Süd-West (Tor Nord x: -27..-19)
+  // Begehbare Große Halle Süd-West
   { minX: -34, maxX: -12, minZ: 33.1, maxZ: 34, topY: 6.2 },
   { minX: -34, maxX: -33.1, minZ: 18, maxZ: 33.1, topY: 6.2 },
   { minX: -12.9, maxX: -12, minZ: 18, maxZ: 33.1, topY: 6.2 },
@@ -163,12 +167,96 @@ function syncBotPopulation() {
 
 syncBotPopulation();
 
+function startNewRound() {
+  roundTimeLeft = ROUND_DURATION_SEC;
+  roundEnded = false;
+  roundSummaryText = '';
+
+  Object.values(players).forEach(p => {
+    p.kills = 0;
+    p.deaths = 0;
+    p.score = 0;
+    p.streak = 0;
+    p.hp = p.maxHp;
+    const sp = getSpawnForTeam(p.team);
+    p.x = sp.x; p.y = 0; p.z = sp.z;
+    io.to(p.id).emit('respawn', { spawn: sp, hp: p.maxHp });
+  });
+
+  Object.values(bots).forEach(b => {
+    b.kills = 0;
+    b.deaths = 0;
+    b.score = 0;
+    b.streak = 0;
+    b.hp = b.maxHp;
+    const sp = getSpawnForTeam(b.team);
+    b.x = sp.x; b.y = 0; b.z = sp.z;
+  });
+
+  io.emit('roundResetBanner');
+}
+
+function finishRound() {
+  if (roundEnded) return;
+  roundEnded = true;
+
+  const all = [...Object.values(players), ...Object.values(bots)];
+  if (gameMode === 'TDM') {
+    let redKills = 0, blueKills = 0;
+    all.forEach(e => {
+      if (e.team === 'red') redKills += e.kills;
+      if (e.team === 'blue') blueKills += e.kills;
+    });
+    const winTeam = redKills > blueKills ? 'red' : (blueKills > redKills ? 'blue' : null);
+    roundSummaryText = winTeam === 'red'
+      ? `TEAM ROT GEWINNT (${redKills} : ${blueKills}) • +120 € Sieger-Bonus!`
+      : winTeam === 'blue'
+      ? `TEAM BLAU GEWINNT (${blueKills} : ${redKills}) • +120 € Sieger-Bonus!`
+      : `UNENTSCHIEDEN (${redKills} : ${blueKills}) • +50 € Teilnahmebonus!`;
+
+    Object.values(players).forEach(p => {
+      const reward = winTeam && p.team === winTeam ? 120 : 50;
+      p.money = (p.money || 0) + reward;
+      io.to(p.id).emit('moneyUpdate', { money: p.money, delta: reward, reason: 'Rundenende' });
+    });
+  } else {
+    all.sort((a, b) => b.kills - a.kills || b.score - a.score);
+    const top = all[0];
+    roundSummaryText = top
+      ? `${top.name} GEWINNT DIE RUNDE (${top.kills} Kills) • +120 € Sieger-Bonus!`
+      : 'RUNDE BEENDET';
+
+    Object.values(players).forEach(p => {
+      const reward = top && p.id === top.id ? 120 : 50;
+      p.money = (p.money || 0) + reward;
+      io.to(p.id).emit('moneyUpdate', { money: p.money, delta: reward, reason: 'Rundenende' });
+    });
+  }
+
+  io.emit('roundOver', { summary: roundSummaryText });
+
+  setTimeout(() => {
+    startNewRound();
+  }, 6500);
+}
+
 function handleElimination(killerEntity, victimEntity, isHeadshot = false) {
+  if (roundEnded) return;
   killerEntity.kills++;
   killerEntity.streak = (killerEntity.streak || 0) + 1;
   killerEntity.score += isHeadshot ? 150 : 100;
   victimEntity.deaths++;
   victimEntity.streak = 0;
+
+  if (players[killerEntity.id]) {
+    const payout = isHeadshot ? 75 : 50;
+    players[killerEntity.id].money = (players[killerEntity.id].money || 0) + payout;
+    io.to(killerEntity.id).emit('moneyUpdate', {
+      money: players[killerEntity.id].money,
+      delta: payout,
+      reason: isHeadshot ? 'Headshot-Kill' : 'Eliminierung'
+    });
+  }
 
   io.emit('killFeed', {
     killer: killerEntity.name,
@@ -190,12 +278,15 @@ function handleElimination(killerEntity, victimEntity, isHeadshot = false) {
 }
 
 io.on('connection', (socket) => {
-  socket.on('join', ({ name, classIdx }) => {
+  socket.on('join', ({ name, classIdx, maxHp }) => {
     const cleanName = (String(name || 'Spieler').trim().slice(0, 16)) || 'Spieler';
     const safeClass = [0, 1, 2, 3].includes(Number(classIdx)) ? Number(classIdx) : 0;
     const team = gameMode === 'FFA' ? 'ffa' : getBalancedTeam();
     const sp = getSpawnForTeam(team);
-    const maxHp = [100, 75, 100, 95][safeClass];
+    const baseHp = [100, 75, 100, 95][safeClass];
+    const finalMaxHp = Math.max(baseHp, Math.min(225, Number(maxHp) || baseHp));
+
+    const existingMoney = players[socket.id]?.money ?? 100; // Startkapital 100 €
 
     players[socket.id] = {
       id: socket.id,
@@ -206,12 +297,13 @@ io.on('connection', (socket) => {
       y: 0,
       z: sp.z,
       yaw: 0,
-      hp: maxHp,
-      maxHp,
+      hp: finalMaxHp,
+      maxHp: finalMaxHp,
       kills: 0,
       deaths: 0,
       score: 0,
-      streak: 0
+      streak: 0,
+      money: existingMoney
     };
 
     socket.emit('init', {
@@ -219,7 +311,9 @@ io.on('connection', (socket) => {
       gameMode,
       targetBotCount,
       spawn: sp,
-      team
+      team,
+      money: existingMoney,
+      roundTimeLeft
     });
   });
 
@@ -230,10 +324,16 @@ io.on('connection', (socket) => {
     p.y = Math.max(0, Math.min(15, Number(data.y) || 0));
     p.z = Math.max(-50, Math.min(50, Number(data.z) || 0));
     p.yaw = Number(data.yaw) || 0;
+    if (typeof data.maxHp === 'number' && data.maxHp >= 75 && data.maxHp <= 250) {
+      const diff = data.maxHp - p.maxHp;
+      p.maxHp = data.maxHp;
+      if (diff > 0) p.hp = Math.min(p.maxHp, p.hp + diff);
+    }
+    if (typeof data.healTo === 'number') {
+      p.hp = Math.max(p.hp, Math.min(p.maxHp, data.healTo));
+    }
     if ([0, 1, 2, 3].includes(Number(data.classIdx)) && p.classIdx !== Number(data.classIdx)) {
       p.classIdx = Number(data.classIdx);
-      p.maxHp = [100, 75, 100, 95][p.classIdx];
-      p.hp = Math.min(p.hp, p.maxHp);
     }
   });
 
@@ -252,6 +352,7 @@ io.on('connection', (socket) => {
     if (mode === 'TDM' || mode === 'FFA') {
       gameMode = mode;
       rebalanceTeams();
+      startNewRound();
     }
     if (typeof botCount === 'number') {
       targetBotCount = Math.max(0, Math.min(8, Math.floor(botCount)));
@@ -261,6 +362,7 @@ io.on('connection', (socket) => {
   });
 
   socket.on('hit', ({ targetId, damage, isHeadshot }) => {
+    if (roundEnded) return;
     const attacker = players[socket.id];
     if (!attacker) return;
 
@@ -268,7 +370,7 @@ io.on('connection', (socket) => {
     if (!target || target.hp <= 0) return;
     if (gameMode === 'TDM' && attacker.team === target.team) return;
 
-    target.hp = Math.max(0, target.hp - Math.max(1, Math.min(180, Number(damage) || 20)));
+    target.hp = Math.max(0, target.hp - Math.max(1, Math.min(220, Number(damage) || 20)));
 
     if (target.hp <= 0) {
       handleElimination(attacker, target, !!isHeadshot);
@@ -282,76 +384,92 @@ io.on('connection', (socket) => {
   });
 });
 
+// --- SERVER-TICK (50ms) & RUNDEN-TIMER ---
+let secAccum = 0;
+
 setInterval(() => {
   const dt = 0.05;
-  const allTargets = [...Object.values(players), ...Object.values(bots)];
-
-  Object.values(bots).forEach(bot => {
-    let nearest = null;
-    let bestDist = 999;
-
-    for (const t of allTargets) {
-      if (t.id === bot.id || t.hp <= 0) continue;
-      if (gameMode === 'TDM' && t.team === bot.team) continue;
-      const d = Math.hypot(t.x - bot.x, t.z - bot.z);
-      if (d < bestDist) {
-        bestDist = d;
-        nearest = t;
+  secAccum += dt;
+  if (secAccum >= 1) {
+    secAccum -= 1;
+    if (!roundEnded && Object.keys(players).length > 0) {
+      roundTimeLeft = Math.max(0, roundTimeLeft - 1);
+      if (roundTimeLeft === 0) {
+        finishRound();
       }
     }
+  }
 
-    if (nearest) {
-      const dx = nearest.x - bot.x;
-      const dz = nearest.z - bot.z;
-      bot.yaw = Math.atan2(-dx, -dz);
+  const allTargets = [...Object.values(players), ...Object.values(bots)];
 
-      if (bestDist > 8.5) {
-        const len = Math.hypot(dx, dz) || 1;
-        const dirX = dx / len;
-        const dirZ = dz / len;
-        const strafeX = -dirZ * bot.strafeDir * 0.45;
-        const strafeZ = dirX * bot.strafeDir * 0.45;
+  if (!roundEnded) {
+    Object.values(bots).forEach(bot => {
+      let nearest = null;
+      let bestDist = 999;
 
-        const nx = bot.x + (dirX + strafeX) * 5.6 * dt;
-        const nz = bot.z + (dirZ + strafeZ) * 5.6 * dt;
-        if (!isBlocked(nx, bot.z, bot.y)) bot.x = nx;
-        else bot.strafeDir *= -1;
-        if (!isBlocked(bot.x, nz, bot.y)) bot.z = nz;
-        else bot.strafeDir *= -1;
+      for (const t of allTargets) {
+        if (t.id === bot.id || t.hp <= 0) continue;
+        if (gameMode === 'TDM' && t.team === bot.team) continue;
+        const d = Math.hypot(t.x - bot.x, t.z - bot.z);
+        if (d < bestDist) {
+          bestDist = d;
+          nearest = t;
+        }
       }
 
-      bot.shootTimer -= dt;
-      if (bot.shootTimer <= 0 && bestDist < 45) {
-        bot.shootTimer = 1.1 + Math.random() * 1.0;
+      if (nearest) {
+        const dx = nearest.x - bot.x;
+        const dz = nearest.z - bot.z;
+        bot.yaw = Math.atan2(-dx, -dz);
 
-        const start = { x: bot.x, y: 1.5, z: bot.z };
-        const aimTarget = {
-          x: nearest.x + (Math.random() - 0.5) * 1.4,
-          y: 1.4 + (Math.random() - 0.5) * 0.7,
-          z: nearest.z + (Math.random() - 0.5) * 1.4
-        };
+        if (bestDist > 8.5) {
+          const len = Math.hypot(dx, dz) || 1;
+          const dirX = dx / len;
+          const dirZ = dz / len;
+          const strafeX = -dirZ * bot.strafeDir * 0.45;
+          const strafeZ = dirX * bot.strafeDir * 0.45;
 
-        const wallHit = segmentHitsWall(start.x, start.y, start.z, aimTarget.x, aimTarget.y, aimTarget.z);
-        const end = wallHit || aimTarget;
+          const nx = bot.x + (dirX + strafeX) * 5.6 * dt;
+          const nz = bot.z + (dirZ + strafeZ) * 5.6 * dt;
+          if (!isBlocked(nx, bot.z, bot.y)) bot.x = nx;
+          else bot.strafeDir *= -1;
+          if (!isBlocked(bot.x, nz, bot.y)) bot.z = nz;
+          else bot.strafeDir *= -1;
+        }
 
-        io.emit('remoteShot', { shooterId: bot.id, start, end, team: bot.team });
+        bot.shootTimer -= dt;
+        if (bot.shootTimer <= 0 && bestDist < 45) {
+          bot.shootTimer = 1.1 + Math.random() * 1.0;
 
-        if (!wallHit && Math.random() < 0.46) {
-          nearest.hp = Math.max(0, nearest.hp - 12);
-          if (nearest.hp <= 0) {
-            handleElimination(bot, nearest, false);
-          } else if (players[nearest.id]) {
-            io.to(nearest.id).emit('damaged', { hp: nearest.hp });
+          const start = { x: bot.x, y: 1.5, z: bot.z };
+          const aimTarget = {
+            x: nearest.x + (Math.random() - 0.5) * 1.4,
+            y: 1.4 + (Math.random() - 0.5) * 0.7,
+            z: nearest.z + (Math.random() - 0.5) * 1.4
+          };
+
+          const wallHit = segmentHitsWall(start.x, start.y, start.z, aimTarget.x, aimTarget.y, aimTarget.z);
+          const end = wallHit || aimTarget;
+
+          io.emit('remoteShot', { shooterId: bot.id, start, end, team: bot.team });
+
+          if (!wallHit && Math.random() < 0.46) {
+            nearest.hp = Math.max(0, nearest.hp - 12);
+            if (nearest.hp <= 0) {
+              handleElimination(bot, nearest, false);
+            } else if (players[nearest.id]) {
+              io.to(nearest.id).emit('damaged', { hp: nearest.hp });
+            }
           }
         }
       }
-    }
-  });
+    });
+  }
 
-  io.emit('state', { players, bots, gameMode });
+  io.emit('state', { players, bots, gameMode, roundTimeLeft, roundEnded });
 }, 50);
 
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, () => {
-  console.log('Krunk-Arena läuft auf Port ' + PORT);
+  console.log('Krunk-Arena mit Geld & Shop läuft auf Port ' + PORT);
 });
