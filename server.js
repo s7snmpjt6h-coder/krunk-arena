@@ -8,65 +8,54 @@ const io = new Server(server, { cors: { origin: '*' } });
 
 app.use(express.static(__dirname));
 
-let gameMode = 'FFA'; // 'FFA' = Last Car Standing | 'TDM' = Team Rot vs Blau
+let gameMode = 'TDM'; // 'TDM' | 'FFA'
 let targetBotCount = 4;
-let roundWinnerText = null;
-let roundResetTimer = null;
 
 const players = {};
 const bots = {};
 
-const CAR_SPECS = [
-  { id: 0, name: 'Crash-Interceptor', maxHp: 120, mass: 1.0, speed: 24, dmgMult: 1.0 },
-  { id: 1, name: 'Turbo-Drift', maxHp: 100, mass: 0.85, speed: 28, dmgMult: 0.9 },
-  { id: 2, name: 'Titan-Rammer', maxHp: 155, mass: 1.3, speed: 21, dmgMult: 1.35 }
+const SPAWNS_RED = [
+  { x: -38, z: -38 }, { x: -24, z: -42 }, { x: -42, z: -24 }, { x: -12, z: -42 }
 ];
-
-const SPAWNS = [
-  { x: -34, z: -34, yaw: -Math.PI * 0.75 },
-  { x: 34, z: -34, yaw: Math.PI * 0.75 },
-  { x: -34, z: 34, yaw: -Math.PI * 0.25 },
-  { x: 34, z: 34, yaw: Math.PI * 0.25 },
-  { x: 0, z: -38, yaw: Math.PI },
-  { x: 0, z: 38, yaw: 0 },
-  { x: -38, z: 0, yaw: -Math.PI * 0.5 },
-  { x: 38, z: 0, yaw: Math.PI * 0.5 }
+const SPAWNS_BLUE = [
+  { x: 38, z: 38 }, { x: 24, z: 42 }, { x: 42, z: 24 }, { x: 12, z: 42 }
 ];
+const SPAWNS_ALL = [...SPAWNS_RED, ...SPAWNS_BLUE, { x: -38, z: 38 }, { x: 38, z: -38 }, { x: 0, z: 0 }];
 
 const BOT_NAMES = [
-  '[BOT] CrasherMax', '[BOT] BumperKing', '[BOT] DriftPro', '[BOT] WreckingBall',
-  '[BOT] NitroV8', '[BOT] IronClad', '[BOT] Scrapyard', '[BOT] TurboBeast'
+  '[BOT] SniperMax', '[BOT] SlideKing', '[BOT] Shadow', '[BOT] RushB',
+  '[BOT] VoxelPro', '[BOT] Turbo', '[BOT] Blitz', '[BOT] Nova'
 ];
 
-// Gleiche Arena-Wände wie im Grundaufbau (Häuser, Hallen, Mitteldeckung, Außenmauern)
 const WALLS = [
+  // Außenmauern
   { minX: -52, maxX: -50, minZ: -52, maxZ: 52, topY: 9 },
   { minX: 50, maxX: 52, minZ: -52, maxZ: 52, topY: 9 },
   { minX: -52, maxX: 52, minZ: -52, maxZ: -50, topY: 9 },
   { minX: -52, maxX: 52, minZ: 50, maxZ: 52, topY: 9 },
 
-  // Haus Nord-West (Eingang Ost z: -22..-18)
+  // Begehbares Haus Nord-West (Eingang Ost z: -22..-18)
   { minX: -28, maxX: -14, minZ: -26, maxZ: -25.2, topY: 4.5 },
   { minX: -28, maxX: -14, minZ: -14.8, maxZ: -14, topY: 4.5 },
   { minX: -28, maxX: -27.2, minZ: -25.2, maxZ: -14.8, topY: 4.5 },
   { minX: -14.8, maxX: -14, minZ: -25.2, maxZ: -22, topY: 4.5 },
   { minX: -14.8, maxX: -14, minZ: -18, maxZ: -14.8, topY: 4.5 },
 
-  // Haus Süd-Ost (Eingang West z: 18..22)
+  // Begehbares Haus Süd-Ost (Eingang West z: 18..22)
   { minX: 14, maxX: 28, minZ: 14, maxZ: 14.8, topY: 4.5 },
   { minX: 14, maxX: 28, minZ: 25.2, maxZ: 26, topY: 4.5 },
   { minX: 27.2, maxX: 28, minZ: 14.8, maxZ: 25.2, topY: 4.5 },
   { minX: 14, maxX: 14.8, minZ: 14.8, maxZ: 18, topY: 4.5 },
   { minX: 14, maxX: 14.8, minZ: 22, maxZ: 25.2, topY: 4.5 },
 
-  // Große Halle Nord-Ost (Tor Süd x: 19..27)
+  // Begehbare Große Halle Nord-Ost (Tor Süd x: 19..27)
   { minX: 12, maxX: 34, minZ: -34, maxZ: -33.1, topY: 6.2 },
   { minX: 12, maxX: 12.9, minZ: -33.1, maxZ: -18, topY: 6.2 },
   { minX: 33.1, maxX: 34, minZ: -33.1, maxZ: -18, topY: 6.2 },
   { minX: 12, maxX: 19, minZ: -18.9, maxZ: -18, topY: 6.2 },
   { minX: 27, maxX: 34, minZ: -18.9, maxZ: -18, topY: 6.2 },
 
-  // Große Halle Süd-West (Tor Nord x: -27..-19)
+  // Begehbare Große Halle Süd-West (Tor Nord x: -27..-19)
   { minX: -34, maxX: -12, minZ: 33.1, maxZ: 34, topY: 6.2 },
   { minX: -34, maxX: -33.1, minZ: 18, maxZ: 33.1, topY: 6.2 },
   { minX: -12.9, maxX: -12, minZ: 18, maxZ: 33.1, topY: 6.2 },
@@ -80,13 +69,39 @@ const WALLS = [
   { minX: 5.2, maxX: 6, minZ: -2.2, maxZ: 2.2, topY: 3.4 }
 ];
 
-function isBlocked(x, z, radius = 1.25) {
+function isBlocked(x, z, y = 0, radius = 0.65) {
   for (const w of WALLS) {
-    if (x + radius > w.minX && x - radius < w.maxX && z + radius > w.minZ && z - radius < w.maxZ) {
+    if (
+      x + radius > w.minX &&
+      x - radius < w.maxX &&
+      z + radius > w.minZ &&
+      z - radius < w.maxZ &&
+      y < w.topY - 0.25
+    ) {
       return true;
     }
   }
   return false;
+}
+
+function segmentHitsWall(ax, ay, az, bx, by, bz) {
+  const steps = 24;
+  for (let i = 1; i <= steps; i++) {
+    const t = i / steps;
+    const px = ax + (bx - ax) * t;
+    const py = ay + (by - ay) * t;
+    const pz = az + (bz - az) * t;
+    for (const w of WALLS) {
+      if (
+        px >= w.minX && px <= w.maxX &&
+        pz >= w.minZ && pz <= w.maxZ &&
+        py >= 0 && py <= w.topY
+      ) {
+        return { x: px, y: py, z: pz };
+      }
+    }
+  }
+  return null;
 }
 
 function getBalancedTeam() {
@@ -94,6 +109,14 @@ function getBalancedTeam() {
   Object.values(players).forEach(p => { if (p.team === 'red') red++; else blue++; });
   Object.values(bots).forEach(b => { if (b.team === 'red') red++; else blue++; });
   return red <= blue ? 'red' : 'blue';
+}
+
+function getSpawnForTeam(team) {
+  if (gameMode === 'FFA') {
+    return SPAWNS_ALL[Math.floor(Math.random() * SPAWNS_ALL.length)];
+  }
+  const list = team === 'red' ? SPAWNS_RED : SPAWNS_BLUE;
+  return list[Math.floor(Math.random() * list.length)];
 }
 
 function rebalanceTeams() {
@@ -106,90 +129,29 @@ function rebalanceTeams() {
   });
 }
 
-function resetRoundCars() {
-  roundWinnerText = null;
-  let idx = 0;
-  Object.values(players).forEach(p => {
-    const sp = SPAWNS[idx++ % SPAWNS.length];
-    const spec = CAR_SPECS[p.carIdx] || CAR_SPECS[0];
-    p.x = sp.x; p.z = sp.z; p.yaw = sp.yaw; p.speed = 0;
-    p.hp = spec.maxHp; p.maxHp = spec.maxHp;
-    p.alive = true;
-    io.to(p.id).emit('roundReset', { x: p.x, z: p.z, yaw: p.yaw, hp: p.hp, maxHp: p.maxHp });
-  });
-  Object.values(bots).forEach(b => {
-    const sp = SPAWNS[idx++ % SPAWNS.length];
-    const spec = CAR_SPECS[b.carIdx] || CAR_SPECS[0];
-    b.x = sp.x; b.z = sp.z; b.yaw = sp.yaw; b.speed = 0;
-    b.hp = spec.maxHp; b.maxHp = spec.maxHp;
-    b.alive = true;
-  });
-  io.emit('roundStart');
-}
-
-function scheduleNextRound(winnerLabel) {
-  if (roundWinnerText) return;
-  roundWinnerText = winnerLabel;
-  io.emit('roundWon', { winnerText: winnerLabel });
-  clearTimeout(roundResetTimer);
-  roundResetTimer = setTimeout(() => {
-    resetRoundCars();
-  }, 4500);
-}
-
-function checkWinCondition() {
-  if (roundWinnerText) return;
-  const all = [...Object.values(players), ...Object.values(bots)];
-  const alive = all.filter(e => e.alive);
-  if (all.length < 2) return;
-
-  if (gameMode === 'TDM') {
-    const redAlive = alive.filter(e => e.team === 'red').length;
-    const blueAlive = alive.filter(e => e.team === 'blue').length;
-    if (redAlive === 0 && blueAlive > 0) {
-      all.filter(e => e.team === 'blue').forEach(w => w.wins++);
-      scheduleNextRound('TEAM BLAU GEWINNT DIE RUNDE!');
-    } else if (blueAlive === 0 && redAlive > 0) {
-      all.filter(e => e.team === 'red').forEach(w => w.wins++);
-      scheduleNextRound('TEAM ROT GEWINNT DIE RUNDE!');
-    } else if (alive.length === 0) {
-      scheduleNextRound('UNENTSCHIEDEN – ALLE AUTOS SCHROTT!');
-    }
-  } else {
-    if (alive.length === 1) {
-      alive[0].wins++;
-      alive[0].score += 250;
-      scheduleNextRound(`${alive[0].name} ÜBERLEBT & GEWINNT!`);
-    } else if (alive.length === 0) {
-      scheduleNextRound('DOPPEL-CRASH – KEIN AUTO ÜBRIG!');
-    }
-  }
-}
-
 function syncBotPopulation() {
   const ids = Object.keys(bots);
   while (ids.length < targetBotCount) {
     const id = 'bot_' + Math.random().toString(36).slice(2, 8);
     const team = gameMode === 'FFA' ? 'ffa' : getBalancedTeam();
-    const sp = SPAWNS[ids.length % SPAWNS.length];
-    const carIdx = ids.length % CAR_SPECS.length;
-    const spec = CAR_SPECS[carIdx];
+    const sp = getSpawnForTeam(team);
     bots[id] = {
       id,
       name: BOT_NAMES[ids.length % BOT_NAMES.length],
       team,
-      carIdx,
+      classIdx: ids.length % 4,
       x: sp.x,
+      y: 0,
       z: sp.z,
-      yaw: sp.yaw,
-      speed: 0,
-      hp: spec.maxHp,
-      maxHp: spec.maxHp,
-      alive: true,
-      crashes: 0,
-      wins: 0,
+      yaw: 0,
+      hp: 100,
+      maxHp: 100,
+      kills: 0,
+      deaths: 0,
       score: 0,
-      steerDir: Math.random() < 0.5 ? 1 : -1
+      streak: 0,
+      shootTimer: 1.1 + Math.random(),
+      strafeDir: Math.random() < 0.5 ? -1 : 1
     };
     ids.push(id);
   }
@@ -201,67 +163,55 @@ function syncBotPopulation() {
 
 syncBotPopulation();
 
-function applyCrashDamage(attacker, defender, impactSpeed) {
-  if (!attacker || !defender || !attacker.alive || !defender.alive) return;
-  if (gameMode === 'TDM' && attacker.team === defender.team) return;
+function handleElimination(killerEntity, victimEntity, isHeadshot = false) {
+  killerEntity.kills++;
+  killerEntity.streak = (killerEntity.streak || 0) + 1;
+  killerEntity.score += isHeadshot ? 150 : 100;
+  victimEntity.deaths++;
+  victimEntity.streak = 0;
 
-  const specA = CAR_SPECS[attacker.carIdx] || CAR_SPECS[0];
-  const specD = CAR_SPECS[defender.carIdx] || CAR_SPECS[0];
-  const rawDmg = Math.round(Math.max(8, impactSpeed * 1.45 * specA.dmgMult * (specA.mass / specD.mass)));
+  io.emit('killFeed', {
+    killer: killerEntity.name,
+    victim: victimEntity.name,
+    headshot: !!isHeadshot,
+    killerTeam: killerEntity.team,
+    streak: killerEntity.streak
+  });
 
-  defender.hp = Math.max(0, defender.hp - rawDmg);
-  attacker.score += Math.min(80, rawDmg);
+  const sp = getSpawnForTeam(victimEntity.team);
+  victimEntity.hp = victimEntity.maxHp;
+  victimEntity.x = sp.x;
+  victimEntity.y = 0;
+  victimEntity.z = sp.z;
 
-  const midX = (attacker.x + defender.x) / 2;
-  const midZ = (attacker.z + defender.z) / 2;
-  io.emit('crashEvent', { x: midX, z: midZ, dmg: rawDmg, attackerName: attacker.name, defenderName: defender.name });
-
-  if (players[defender.id]) {
-    io.to(defender.id).emit('carDamaged', { hp: defender.hp, dmg: rawDmg, by: attacker.name });
-  }
-
-  if (defender.hp <= 0 && defender.alive) {
-    defender.alive = false;
-    defender.speed = 0;
-    attacker.crashes++;
-    attacker.score += 150;
-
-    io.emit('wreckedEvent', {
-      attackerName: attacker.name,
-      defenderName: defender.name,
-      team: attacker.team
-    });
-
-    if (players[defender.id]) {
-      io.to(defender.id).emit('carWrecked', { by: attacker.name });
-    }
-    checkWinCondition();
+  if (players[victimEntity.id]) {
+    io.to(victimEntity.id).emit('respawn', { spawn: sp, hp: victimEntity.maxHp });
   }
 }
 
 io.on('connection', (socket) => {
-  socket.on('join', ({ name, carIdx }) => {
-    const cleanName = (String(name || 'Fahrer').trim().slice(0, 16)) || 'Fahrer';
-    const safeCar = [0, 1, 2].includes(Number(carIdx)) ? Number(carIdx) : 0;
-    const spec = CAR_SPECS[safeCar];
+  socket.on('join', ({ name, classIdx }) => {
+    const cleanName = (String(name || 'Spieler').trim().slice(0, 16)) || 'Spieler';
+    const safeClass = [0, 1, 2, 3].includes(Number(classIdx)) ? Number(classIdx) : 0;
     const team = gameMode === 'FFA' ? 'ffa' : getBalancedTeam();
-    const sp = SPAWNS[Object.keys(players).length % SPAWNS.length];
+    const sp = getSpawnForTeam(team);
+    const maxHp = [100, 75, 100, 95][safeClass];
 
     players[socket.id] = {
       id: socket.id,
       name: cleanName,
       team,
-      carIdx: safeCar,
+      classIdx: safeClass,
       x: sp.x,
+      y: 0,
       z: sp.z,
-      yaw: sp.yaw,
-      speed: 0,
-      hp: spec.maxHp,
-      maxHp: spec.maxHp,
-      alive: true,
-      crashes: 0,
-      wins: 0,
-      score: 0
+      yaw: 0,
+      hp: maxHp,
+      maxHp,
+      kills: 0,
+      deaths: 0,
+      score: 0,
+      streak: 0
     };
 
     socket.emit('init', {
@@ -269,42 +219,39 @@ io.on('connection', (socket) => {
       gameMode,
       targetBotCount,
       spawn: sp,
-      team,
-      hp: spec.maxHp,
-      maxHp: spec.maxHp
+      team
     });
   });
 
-  socket.on('carState', (data) => {
+  socket.on('move', (data) => {
     const p = players[socket.id];
     if (!p || typeof data !== 'object') return;
-    p.x = Math.max(-49, Math.min(49, Number(data.x) || 0));
-    p.z = Math.max(-49, Math.min(49, Number(data.z) || 0));
+    p.x = Math.max(-50, Math.min(50, Number(data.x) || 0));
+    p.y = Math.max(0, Math.min(15, Number(data.y) || 0));
+    p.z = Math.max(-50, Math.min(50, Number(data.z) || 0));
     p.yaw = Number(data.yaw) || 0;
-    p.speed = Number(data.speed) || 0;
-    if ([0, 1, 2].includes(Number(data.carIdx)) && p.carIdx !== Number(data.carIdx)) {
-      p.carIdx = Number(data.carIdx);
-      const spec = CAR_SPECS[p.carIdx];
-      p.maxHp = spec.maxHp;
+    if ([0, 1, 2, 3].includes(Number(data.classIdx)) && p.classIdx !== Number(data.classIdx)) {
+      p.classIdx = Number(data.classIdx);
+      p.maxHp = [100, 75, 100, 95][p.classIdx];
       p.hp = Math.min(p.hp, p.maxHp);
     }
   });
 
-  // Crash zwischen zwei Spielern / Bots melden
-  socket.on('reportCrash', ({ otherId, impactSpeed }) => {
-    const me = players[socket.id];
-    if (!me || !me.alive || roundWinnerText) return;
-    const other = players[otherId] || bots[otherId];
-    if (!other || !other.alive) return;
-    const spd = Math.max(4, Math.min(40, Number(impactSpeed) || 12));
-    applyCrashDamage(me, other, spd);
+  socket.on('shotFired', ({ start, end }) => {
+    const p = players[socket.id];
+    if (!p || !start || !end) return;
+    socket.broadcast.emit('remoteShot', {
+      shooterId: socket.id,
+      start,
+      end,
+      team: p.team
+    });
   });
 
   socket.on('setSettings', ({ mode, botCount }) => {
     if (mode === 'TDM' || mode === 'FFA') {
       gameMode = mode;
       rebalanceTeams();
-      resetRoundCars();
     }
     if (typeof botCount === 'number') {
       targetBotCount = Math.max(0, Math.min(8, Math.floor(botCount)));
@@ -313,77 +260,98 @@ io.on('connection', (socket) => {
     io.emit('settingsUpdated', { gameMode, targetBotCount });
   });
 
+  socket.on('hit', ({ targetId, damage, isHeadshot }) => {
+    const attacker = players[socket.id];
+    if (!attacker) return;
+
+    const target = players[targetId] || bots[targetId];
+    if (!target || target.hp <= 0) return;
+    if (gameMode === 'TDM' && attacker.team === target.team) return;
+
+    target.hp = Math.max(0, target.hp - Math.max(1, Math.min(180, Number(damage) || 20)));
+
+    if (target.hp <= 0) {
+      handleElimination(attacker, target, !!isHeadshot);
+    } else if (players[targetId]) {
+      io.to(targetId).emit('damaged', { hp: target.hp });
+    }
+  });
+
   socket.on('disconnect', () => {
     delete players[socket.id];
-    checkWinCondition();
   });
 });
 
-// --- SERVER-TICK (BOT-FAHRER & KOLLISIONEN) ---
 setInterval(() => {
   const dt = 0.05;
-  const allCars = [...Object.values(players), ...Object.values(bots)];
+  const allTargets = [...Object.values(players), ...Object.values(bots)];
 
   Object.values(bots).forEach(bot => {
-    if (!bot.alive || roundWinnerText) return;
-    const spec = CAR_SPECS[bot.carIdx] || CAR_SPECS[0];
-
-    // Nächstes fahrfähiges Ziel suchen
-    let target = null;
+    let nearest = null;
     let bestDist = 999;
-    for (const c of allCars) {
-      if (c.id === bot.id || !c.alive) continue;
-      if (gameMode === 'TDM' && c.team === bot.team) continue;
-      const dist = Math.hypot(c.x - bot.x, c.z - bot.z);
-      if (dist < bestDist) {
-        bestDist = dist;
-        target = c;
+
+    for (const t of allTargets) {
+      if (t.id === bot.id || t.hp <= 0) continue;
+      if (gameMode === 'TDM' && t.team === bot.team) continue;
+      const d = Math.hypot(t.x - bot.x, t.z - bot.z);
+      if (d < bestDist) {
+        bestDist = d;
+        nearest = t;
       }
     }
 
-    if (target) {
-      const desiredYaw = Math.atan2(-(target.x - bot.x), -(target.z - bot.z));
-      let diff = desiredYaw - bot.yaw;
-      while (diff > Math.PI) diff -= Math.PI * 2;
-      while (diff < -Math.PI) diff += Math.PI * 2;
-      bot.yaw += Math.max(-2.4 * dt, Math.min(2.4 * dt, diff));
-    } else {
-      bot.yaw += bot.steerDir * 1.2 * dt;
-    }
+    if (nearest) {
+      const dx = nearest.x - bot.x;
+      const dz = nearest.z - bot.z;
+      bot.yaw = Math.atan2(-dx, -dz);
 
-    bot.speed = Math.min(spec.speed * 0.78, bot.speed + 18 * dt);
-    const nx = bot.x - Math.sin(bot.yaw) * bot.speed * dt;
-    const nz = bot.z - Math.cos(bot.yaw) * bot.speed * dt;
+      if (bestDist > 8.5) {
+        const len = Math.hypot(dx, dz) || 1;
+        const dirX = dx / len;
+        const dirZ = dz / len;
+        const strafeX = -dirZ * bot.strafeDir * 0.45;
+        const strafeZ = dirX * bot.strafeDir * 0.45;
 
-    if (!isBlocked(nx, bot.z, 1.35)) bot.x = nx;
-    else { bot.speed *= -0.35; bot.yaw += 0.9 * bot.steerDir; }
+        const nx = bot.x + (dirX + strafeX) * 5.6 * dt;
+        const nz = bot.z + (dirZ + strafeZ) * 5.6 * dt;
+        if (!isBlocked(nx, bot.z, bot.y)) bot.x = nx;
+        else bot.strafeDir *= -1;
+        if (!isBlocked(bot.x, nz, bot.y)) bot.z = nz;
+        else bot.strafeDir *= -1;
+      }
 
-    if (!isBlocked(bot.x, nz, 1.35)) bot.z = nz;
-    else { bot.speed *= -0.35; bot.yaw += 0.9 * bot.steerDir; }
-  });
+      bot.shootTimer -= dt;
+      if (bot.shootTimer <= 0 && bestDist < 45) {
+        bot.shootTimer = 1.1 + Math.random() * 1.0;
 
-  // Bot-zu-Spieler & Bot-zu-Bot Rammschaden prüfen
-  if (!roundWinnerText) {
-    Object.values(bots).forEach(bot => {
-      if (!bot.alive) return;
-      for (const other of allCars) {
-        if (other.id === bot.id || !other.alive) continue;
-        if (gameMode === 'TDM' && other.team === bot.team) continue;
-        const dist = Math.hypot(other.x - bot.x, other.z - bot.z);
-        if (dist < 2.65) {
-          const relSpeed = Math.max(8, Math.abs(bot.speed) + Math.abs(other.speed || 0) * 0.5);
-          if (Math.random() < 0.28) {
-            applyCrashDamage(bot, other, relSpeed);
+        const start = { x: bot.x, y: 1.5, z: bot.z };
+        const aimTarget = {
+          x: nearest.x + (Math.random() - 0.5) * 1.4,
+          y: 1.4 + (Math.random() - 0.5) * 0.7,
+          z: nearest.z + (Math.random() - 0.5) * 1.4
+        };
+
+        const wallHit = segmentHitsWall(start.x, start.y, start.z, aimTarget.x, aimTarget.y, aimTarget.z);
+        const end = wallHit || aimTarget;
+
+        io.emit('remoteShot', { shooterId: bot.id, start, end, team: bot.team });
+
+        if (!wallHit && Math.random() < 0.46) {
+          nearest.hp = Math.max(0, nearest.hp - 12);
+          if (nearest.hp <= 0) {
+            handleElimination(bot, nearest, false);
+          } else if (players[nearest.id]) {
+            io.to(nearest.id).emit('damaged', { hp: nearest.hp });
           }
         }
       }
-    });
-  }
+    }
+  });
 
-  io.emit('state', { players, bots, gameMode, roundWinnerText });
+  io.emit('state', { players, bots, gameMode });
 }, 50);
 
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, () => {
-  console.log('Crash-Derby Arena läuft auf Port ' + PORT);
+  console.log('Krunk-Arena läuft auf Port ' + PORT);
 });
